@@ -264,7 +264,7 @@ Where the rules left a gap, the app picks the reading that is simplest for kids.
      - **The score:** every call rating (RUN, SHORT, DEEP, RUN STOP, COVER, BLITZ) counts in full, every extra (READ, YAC, CONTEST, BLOCK, BALL, KICK) counts half, and a named Pro ability adds +1.
      - **Score to Stars:** 0–1.5 = 1★, 2–3 = 2★, 3.5–4.5 = 3★, 5–6 = 4★, 6.5 and up = 5★.
      - The numbers live in `STAR_RULE` in the rules file. **Ratings and clubs didn't change.** Stars don't change any play math, so games, the Lab and saved games play exactly as before.
-121. **Pro abilities:** ten printed cards have one. Hawks: Tre Kestrel, Maddox Muir, Kenji Vale, Nia Castillo. Cyclones: Brooks Muir, Anders Wahl, Nova Sterling, Rook Halvorsen, Gus Varga, Ike Frostad. The Night Owls and Ironclads have none.
+121. **Pro abilities:** ten printed cards have one (13 since note 126). Hawks: Tre Kestrel, Maddox Muir, Kenji Vale, Nia Castillo. Cyclones: Brooks Muir, Anders Wahl, Nova Sterling, Rook Halvorsen, Gus Varga, Ike Frostad. The Night Owls and Ironclads have none.
      - The app records only *that* a card has one (it counts toward Stars and shows as "Pro ability" on the Cards page). The ability itself isn't part of Rookie.
 122. **New Stars** (32 Players changed):
      - **Hawks:** Everest 5, Milo 3, Tre 4, Maddox 4, Gideon 1, Pip 1, Bram 2, Kenji 4, Nia 3, Ari 1, Jude 3; bench Rio 3, Dez 3, Lucas 2.
@@ -275,3 +275,10 @@ Where the rules left a gap, the app picks the reading that is simplest for kids.
 123. **1★ to 5★ everywhere:** the Cards page shows 1 to 5 stars, and the Stars box in Settings takes 1–5.
 124. **Teams saved from Settings** get the new Stars only for Players whose Stars are still the old printed number. Stars a coach typed in are kept. Pro abilities are filled in from the rules file.
 125. **A test recomputes every Player's Stars** from the rule and checks them against the rules file, so a later rating change that should move a Player's Stars fails the tests until the Stars are updated too.
+126. **Pro abilities by name (13 cards).** Three more Players have a Pro ability: Everest Muir, Mateo Reyes and Jude Rennick. Each ability is now stored by its printed name, and the Cards page shows it ("Pro: Ball Hawk") instead of just "Pro ability".
+     - **Hawks:** Everest Muir **Quick Rhythm**, Tre Kestrel **Slot Technician**, Maddox Muir **Deep Threat**, Kenji Vale **Thumper**, Nia Castillo **Ball Hawk**, Jude Rennick **Robber**.
+     - **Cyclones:** Mateo Reyes **Read Master**, Brooks Muir **Downhill**, Anders Wahl **Road Grader**, Nova Sterling **Strip Rush**, Rook Halvorsen **Heat**, Gus Varga **Spy**, Ike Frostad **Run Stuffer**.
+     - **No Stars change:** Everest (score 8) and Mateo (7.5) are already at the 5★ cap, and Jude (4.5) is still 3★.
+     - **The test** checks every Pro ability against this printed list, by Player and name, not against Stars.
+     - **Teams saved from Settings** get the ability names filled in, including teams saved earlier today with the yes/no version.
+     - The abilities themselves still aren't part of Rookie play.

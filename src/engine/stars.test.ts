@@ -21,7 +21,7 @@ describe('Stars come from the ratings (printed-card rule)', () => {
 
   it('worked examples from the cards', () => {
     const find = (n: string) => all.find((x) => x.p.name === n)!.p
-    expect(starScore(find('Everest Muir'))).toBe(7) // SHORT 3 + DEEP 2 + RUN 1 + READ 2/2
+    expect(starScore(find('Everest Muir'))).toBe(8) // SHORT 3 + DEEP 2 + RUN 1 + READ 2/2 + Pro 1
     expect(find('Everest Muir').stars).toBe(5)
     expect(starScore(find('Tre Kestrel'))).toBe(5) // SHORT 3 + YAC 2/2 + Pro 1
     expect(find('Tre Kestrel').stars).toBe(4)
@@ -31,10 +31,21 @@ describe('Stars come from the ratings (printed-card rule)', () => {
     expect(find('Abby Schiller').stars).toBe(4)
   })
 
-  it('the ten Pro-ability cards', () => {
-    expect(all.filter((x) => x.p.pro).map((x) => x.p.name).sort()).toEqual([
-      'Anders Wahl', 'Brooks Muir', 'Gus Varga', 'Ike Frostad', 'Kenji Vale', 'Maddox Muir', 'Nia Castillo', 'Nova Sterling', 'Rook Halvorsen', 'Tre Kestrel',
-    ])
+  it('the 13 Pro abilities, by name, as printed on the cards', () => {
+    const printed: Record<string, string> = {
+      'Everest Muir': 'Quick Rhythm', 'Tre Kestrel': 'Slot Technician', 'Maddox Muir': 'Deep Threat', 'Kenji Vale': 'Thumper',
+      'Nia Castillo': 'Ball Hawk', 'Jude Rennick': 'Robber', 'Mateo Reyes': 'Read Master', 'Brooks Muir': 'Downhill',
+      'Anders Wahl': 'Road Grader', 'Nova Sterling': 'Strip Rush', 'Rook Halvorsen': 'Heat', 'Gus Varga': 'Spy', 'Ike Frostad': 'Run Stuffer',
+    }
+    const inApp = Object.fromEntries(all.filter((x) => x.p.pro).map((x) => [x.p.name, x.p.pro]))
+    expect(inApp).toEqual(printed)
+  })
+
+  it('the three added Pros leave Stars unchanged: Everest and Mateo are capped at 5, Jude stays 3', () => {
+    const find = (n: string) => all.find((x) => x.p.name === n)!.p
+    expect([starScore(find('Everest Muir')), find('Everest Muir').stars]).toEqual([8, 5])
+    expect([starScore(find('Mateo Reyes')), find('Mateo Reyes').stars]).toEqual([7.5, 5])
+    expect([starScore(find('Jude Rennick')), find('Jude Rennick').stars]).toEqual([4.5, 3])
   })
 
   it('starter totals: Hawks 31, Cyclones 32, Night Owls 28, Ironclads 26', () => {
@@ -70,8 +81,24 @@ describe('teams saved from Settings', () => {
     expect(get('hawks-qb').stars).toBe(2) // typed in: kept
     expect(get('hawks-rb').stars).toBe(3) // Milo: old 2 → 3
     expect(get('hawks-k').stars).toBe(1) // Pip: old 2 → 1
-    expect(get('hawks-wr1')).toMatchObject({ stars: 4, pro: true }) // Tre: 3 → 4, Pro filled in
+    expect(get('hawks-wr1')).toMatchObject({ stars: 4, pro: 'Slot Technician' }) // Tre: 3 → 4, Pro filled in by name
     expect(get('hawks-s').stars).toBe(3) // Jude: unchanged
+    mem.clear()
+  })
+
+  it('a team saved with the earlier yes/no Pro flag gets the ability names', () => {
+    const mem = new Map<string, string>()
+    globalThis.localStorage = {
+      getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k), clear: () => mem.clear(), key: () => null, length: 0,
+    } as Storage
+    const old = structuredClone(rookie.teams.find((t) => t.id === 'cyclones')!)
+    for (const pl of old.players) if (pl.pro) (pl as { pro?: unknown }).pro = true
+    for (const pl of old.players) if (pl.id === 'cyc-qb') delete pl.pro // Mateo had no Pro before
+    saveTeams([old])
+    const cyc = loadTeams().find((t) => t.id === 'cyclones')!
+    expect(cyc.players.find((p) => p.id === 'cyc-rb')!.pro).toBe('Downhill')
+    expect(cyc.players.find((p) => p.id === 'cyc-qb')!.pro).toBe('Read Master')
     mem.clear()
   })
 })

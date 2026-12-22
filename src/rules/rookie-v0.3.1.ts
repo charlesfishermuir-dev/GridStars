@@ -44,8 +44,8 @@ const p = (
   ratings: Player['ratings'], bench = false,
 ): Player => ({ id, slot, name, club, stars, bench, ratings })
 
-/** This Player's printed card has a named Pro ability (+1 toward Stars; the ability itself isn't used in Rookie). */
-const pro = (pl: Player): Player => ({ ...pl, pro: true })
+/** The Player's named Pro ability, as printed on the card (+1 toward Stars; the ability itself isn't used in Rookie). */
+const pro = (ability: string, pl: Player): Player => ({ ...pl, pro: ability })
 
 const card = (
   id: string, name: string, copies: number, side: Card['side'], useWith: Card['useWith'],
@@ -58,20 +58,20 @@ export const thunderHawks: Team = {
   short: 'Hawks',
   color: '#e8a317',
   players: [
-    p('hawks-qb', 'QB', 'Everest Muir', 'Dragons', 5, { SHORT: 3, DEEP: 2, RUN: 1, READ: 2 }),
+    pro('Quick Rhythm', p('hawks-qb', 'QB', 'Everest Muir', 'Dragons', 5, { SHORT: 3, DEEP: 2, RUN: 1, READ: 2 })),
     p('hawks-rb', 'RB', 'Milo Grant', 'Bighorns', 3, { RUN: 1, SHORT: 2, BLOCK: 1 }),
-    pro(p('hawks-wr1', 'WR', 'Tre Kestrel', 'Dragons', 4, { SHORT: 3, YAC: 2 })),
+    pro('Slot Technician', p('hawks-wr1', 'WR', 'Tre Kestrel', 'Dragons', 4, { SHORT: 3, YAC: 2 })),
     // Maddox starts and Rio goes to the bench (Dec 22 2026): Hawks DEEP was Everest +2 + 0 = +2, now +5.
     // Ids are unchanged, so saved games still find both Players.
-    pro(p('hawks-bwr1', 'WR', 'Maddox Muir', 'Dragons', 4, { SHORT: 1, DEEP: 3 })),
+    pro('Deep Threat', p('hawks-bwr1', 'WR', 'Maddox Muir', 'Dragons', 4, { SHORT: 1, DEEP: 3 })),
     p('hawks-ol', 'OL', 'Gideon Pryor', 'Dragons', 1, { RUN: 1, BLOCK: 1 }),
     p('hawks-k', 'K', 'Pip Laurent', 'Dragons', 1, { KICK: 1 }),
     p('hawks-dl', 'DL', 'Bram Osei', 'Bighorns', 2, { 'RUN STOP': 2, BLITZ: 1 }),
     // BLITZ +1 added Dec 22 2026 (balance: Hawks BLITZ +1 → +2).
-    pro(p('hawks-lb', 'LB', 'Kenji Vale', 'Dragons', 4, { 'RUN STOP': 2, BLITZ: 1, COVER: 1 })),
-    pro(p('hawks-cb1', 'CB', 'Nia Castillo', 'Dragons', 3, { COVER: 2, BALL: 2 })),
+    pro('Thumper', p('hawks-lb', 'LB', 'Kenji Vale', 'Dragons', 4, { 'RUN STOP': 2, BLITZ: 1, COVER: 1 })),
+    pro('Ball Hawk', p('hawks-cb1', 'CB', 'Nia Castillo', 'Dragons', 3, { COVER: 2, BALL: 2 })),
     p('hawks-cb2', 'CB', 'Ari Moss', 'Glaciers', 1, { COVER: 1, BALL: 1 }),
-    p('hawks-s', 'S', 'Jude Rennick', 'Gales', 3, { COVER: 2, 'RUN STOP': 1, BALL: 1 }),
+    pro('Robber', p('hawks-s', 'S', 'Jude Rennick', 'Gales', 3, { COVER: 2, 'RUN STOP': 1, BALL: 1 })),
     p('hawks-wr2', 'WR', 'Rio Banks', 'Gales', 3, { SHORT: 2, RUN: 1, YAC: 2 }, true),
     p('hawks-bwr2', 'WR', 'Dez Harlan', 'Bighorns', 3, { SHORT: 1, DEEP: 1, CONTEST: 3 }, true),
     p('hawks-bcb', 'CB', 'Lucas Pell', 'Gales', 2, { COVER: 2, BLITZ: 1 }, true),
@@ -105,21 +105,21 @@ export const cyclones: Team = {
   color: '#3b82f6',
   players: [
     // DEEP +1 → +2 Dec 22 2026 (balance: Cyclones DEEP +2 → +3).
-    p('cyc-qb', 'QB', 'Mateo Reyes', 'Glaciers', 5, { SHORT: 1, DEEP: 2, RUN: 2, READ: 3 }),
-    pro(p('cyc-rb', 'RB', 'Brooks Muir', 'Dragons', 4, { RUN: 3, SHORT: 1 })),
+    pro('Read Master', p('cyc-qb', 'QB', 'Mateo Reyes', 'Glaciers', 5, { SHORT: 1, DEEP: 2, RUN: 2, READ: 3 })),
+    pro('Downhill', p('cyc-rb', 'RB', 'Brooks Muir', 'Dragons', 4, { RUN: 3, SHORT: 1 })),
     // SHORT +2 → +3 Dec 22 2026 (balance: Cyclones SHORT +3 → +4; closes the Cyclones–Ironclads gap).
     p('cyc-wr', 'WR', 'Eli Strand', 'Glaciers', 3, { SHORT: 3, CONTEST: 1 }),
     p('cyc-te', 'TE', 'Bo Mattson', 'Bighorns', 2, { SHORT: 1, DEEP: 1, BLOCK: 2 }),
-    pro(p('cyc-ol', 'OL', 'Anders Wahl', 'Glaciers', 3, { RUN: 2, BLOCK: 1 })),
+    pro('Road Grader', p('cyc-ol', 'OL', 'Anders Wahl', 'Glaciers', 3, { RUN: 2, BLOCK: 1 })),
     p('cyc-k', 'K', 'Finn Aas', 'Glaciers', 1, { KICK: 1 }),
-    pro(p('cyc-dl', 'DL', 'Nova Sterling', 'Gales', 3, { BLITZ: 3 })),
-    pro(p('cyc-lb', 'LB', 'Rook Halvorsen', 'Glaciers', 4, { 'RUN STOP': 2, BLITZ: 2 })),
+    pro('Strip Rush', p('cyc-dl', 'DL', 'Nova Sterling', 'Gales', 3, { BLITZ: 3 })),
+    pro('Heat', p('cyc-lb', 'LB', 'Rook Halvorsen', 'Glaciers', 4, { 'RUN STOP': 2, BLITZ: 2 })),
     p('cyc-cb1', 'CB', 'Theo Brandt', 'Bighorns', 2, { COVER: 2, BALL: 1 }),
     p('cyc-cb2', 'CB', 'Ines Calloway', 'Bighorns', 2, { COVER: 1, BLITZ: 2 }),
     p('cyc-s', 'S', 'Mara Lind', 'Glaciers', 3, { COVER: 2, 'RUN STOP': 1, BLITZ: 1 }),
     p('cyc-brb', 'RB', 'Juno Price', 'Gales', 3, { RUN: 2, SHORT: 2 }, true),
-    pro(p('cyc-blb', 'LB', 'Gus Varga', 'Bighorns', 3, { 'RUN STOP': 1, COVER: 2 }, true)),
-    pro(p('cyc-bdl', 'DL', 'Ike Frostad', 'Glaciers', 3, { 'RUN STOP': 2, BLITZ: 1 }, true)),
+    pro('Spy', p('cyc-blb', 'LB', 'Gus Varga', 'Bighorns', 3, { 'RUN STOP': 1, COVER: 2 }, true)),
+    pro('Run Stuffer', p('cyc-bdl', 'DL', 'Ike Frostad', 'Glaciers', 3, { 'RUN STOP': 2, BLITZ: 1 }, true)),
   ],
   cards: [
     card('inside-zone', 'Inside Zone', 2, 'offense', ['RUN'], 0, '+1', { kind: 'flat', bonus: 1 }),

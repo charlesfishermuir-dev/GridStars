@@ -64,12 +64,13 @@ export function loadTeams(): Team[] {
     const pl = saved.find((t) => t.id === u.teamId)?.players.find((x) => x.id === u.playerId)
     if (pl && pl.stars === u.from) pl.stars = u.to
   }
-  // Pro abilities (printed on the card, not editable) come from the rules file.
+  // Pro abilities (printed on the card, not editable) come from the rules file, by name.
   for (const t of saved) {
     const rules = rookie.teams.find((r) => r.id === t.id)
     for (const pl of t.players) {
       const r = rules?.players.find((x) => x.id === pl.id)
-      if (r?.pro && pl.pro === undefined) pl.pro = true
+      // (a team saved earlier on Dec 22 may hold `true` instead of the ability's name)
+      if (r?.pro && (pl.pro === undefined || (pl.pro as unknown) === true)) pl.pro = r.pro
     }
   }
   // Stars and clubs added to the rules file later (Owls, Ironclads) fill in saved Players that still have none.
