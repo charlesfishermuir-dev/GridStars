@@ -1,0 +1,292 @@
+// GridStars Rookie rules, v0.3.1 (playtest).
+// EVERY number the game uses lives in this file. Change a number here, not in the engine.
+// The most common test knobs (matchup bonus, drives per team) can also be changed in the app's Settings screen.
+
+import type { Card, Player, RulesBook, Settings, Team } from './types'
+
+/** Hands (the app tracks these only for a computer coach): 3 cards to start, both coaches draw 1 at every new drive. */
+export const HAND = { start: 3, perDrive: 1 }
+
+export const settings: Settings = {
+  matchupBonus: 3, // was +2 until Dec 22 2026; older saved games keep their own
+  momentumCap: 3,
+  momentumPerDrive: 1,
+  drivesPerTeam: 4,
+  rallyDeficit: 8,
+  rallyBonus: 1,
+
+  fieldGoalAdd: 17,
+  fieldGoal: [
+    { maxDistance: 34, need: 3 },
+    { maxDistance: 44, need: 5 },
+    { maxDistance: 54, need: 7 },
+    // 55+ yards: not allowed
+  ],
+  puntYards: 40,
+  touchbackSpot: 20,
+  startSpot: 25,
+
+  touchdownPoints: 7,
+  fieldGoalPoints: 3,
+  safetyPoints: 2,
+  shootoutSpot: 10,
+
+  momentumBigPlay: 1,
+  momentumDefenseDoubles: 1,
+  momentumSack: 1,
+  momentumFourthDown: 1,
+  momentumTurnover: 2,
+  doublesWinBy: 2,
+}
+
+const p = (
+  id: string, slot: Player['slot'], name: string, club: string, stars: number,
+  ratings: Player['ratings'], bench = false,
+): Player => ({ id, slot, name, club, stars, bench, ratings })
+
+const card = (
+  id: string, name: string, copies: number, side: Card['side'], useWith: Card['useWith'],
+  cost: number, text: string, effect: Card['effect'],
+): Card => ({ id, name, copies, side, useWith, cost, text, effect })
+
+export const thunderHawks: Team = {
+  id: 'hawks',
+  name: 'Thunder Hawks',
+  short: 'Hawks',
+  color: '#e8a317',
+  players: [
+    p('hawks-qb', 'QB', 'Everest Muir', 'Dragons', 4, { SHORT: 3, DEEP: 2, RUN: 1, READ: 2 }),
+    p('hawks-rb', 'RB', 'Milo Grant', 'Bighorns', 2, { RUN: 1, SHORT: 2, BLOCK: 1 }),
+    p('hawks-wr1', 'WR', 'Tre Kestrel', 'Dragons', 3, { SHORT: 3, YAC: 2 }),
+    // Maddox starts and Rio goes to the bench (Dec 22 2026): Hawks DEEP was Everest +2 + 0 = +2, now +5.
+    // Ids are unchanged, so saved games still find both Players.
+    p('hawks-bwr1', 'WR', 'Maddox Muir', 'Dragons', 3, { SHORT: 1, DEEP: 3 }),
+    p('hawks-ol', 'OL', 'Gideon Pryor', 'Dragons', 2, { RUN: 1, BLOCK: 1 }),
+    p('hawks-k', 'K', 'Pip Laurent', 'Dragons', 2, { KICK: 1 }),
+    p('hawks-dl', 'DL', 'Bram Osei', 'Bighorns', 3, { 'RUN STOP': 2, BLITZ: 1 }),
+    // BLITZ +1 added Dec 22 2026 (balance: Hawks BLITZ +1 → +2).
+    p('hawks-lb', 'LB', 'Kenji Vale', 'Dragons', 3, { 'RUN STOP': 2, BLITZ: 1, COVER: 1 }),
+    p('hawks-cb1', 'CB', 'Nia Castillo', 'Dragons', 4, { COVER: 2, BALL: 2 }),
+    p('hawks-cb2', 'CB', 'Ari Moss', 'Glaciers', 2, { COVER: 1, BALL: 1 }),
+    p('hawks-s', 'S', 'Jude Rennick', 'Gales', 3, { COVER: 2, 'RUN STOP': 1, BALL: 1 }),
+    p('hawks-wr2', 'WR', 'Rio Banks', 'Gales', 2, { SHORT: 2, RUN: 1, YAC: 2 }, true),
+    p('hawks-bwr2', 'WR', 'Dez Harlan', 'Bighorns', 2, { SHORT: 1, DEEP: 1, CONTEST: 3 }, true),
+    p('hawks-bcb', 'CB', 'Lucas Pell', 'Gales', 3, { COVER: 2, BLITZ: 1 }, true),
+  ],
+  cards: [
+    card('quick-slant', 'Quick Slant', 2, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('hot-route', 'Hot Route', 1, 'offense', ['SHORT'], 0, '+2 if the defense called BLITZ',
+      { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
+    card('draw-play', 'Draw Play', 1, 'offense', ['RUN'], 0, '+2 if the defense called BLITZ',
+      { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
+    card('go-route', 'Go Route', 1, 'offense', ['DEEP'], 1, '+2', { kind: 'flat', bonus: 2 }),
+    card('play-action', 'Play Action', 1, 'offense', ['SHORT', 'DEEP'], 1, '+3 if the defense called RUN STOP',
+      { kind: 'ifOpponentCall', call: 'RUN STOP', bonus: 3 }),
+    card('wr-reverse', 'WR Reverse', 1, 'offense', ['RUN'], 1, "A WR carries the ball. Add the WR's YAC. RUN STOP gets no matchup bonus.",
+      { kind: 'wrReverse', noMatchupFor: 'RUN STOP' }),
+    card('cover-2', 'Cover 2', 2, 'defense', ['COVER'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('gap-control', 'Gap Control', 1, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('qb-spy', 'QB Spy', 1, 'defense', ['RUN STOP'], 1, "+1; +3 instead if the offense's ball carrier is the QB",
+      { kind: 'qbSpy', bonus: 1, qbBonus: 3 }),
+    card('press-man', 'Press Man', 1, 'defense', ['COVER'], 1, '+1; +2 instead if your picked Player has COVER +2 or more',
+      { kind: 'pressMan', bonus: 1, strongBonus: 2, strongCover: 2 }),
+    card('fire-zone', 'Fire Zone', 1, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
+      { kind: 'cancelOffenseMatchup', offenseCall: 'SHORT' }),
+  ],
+}
+
+export const cyclones: Team = {
+  id: 'cyclones',
+  name: 'Cyclones',
+  short: 'Cyclones',
+  color: '#3b82f6',
+  players: [
+    // DEEP +1 → +2 Dec 22 2026 (balance: Cyclones DEEP +2 → +3).
+    p('cyc-qb', 'QB', 'Mateo Reyes', 'Glaciers', 4, { SHORT: 1, DEEP: 2, RUN: 2, READ: 3 }),
+    p('cyc-rb', 'RB', 'Brooks Muir', 'Dragons', 3, { RUN: 3, SHORT: 1 }),
+    // SHORT +2 → +3 Dec 22 2026 (balance: Cyclones SHORT +3 → +4; closes the Cyclones–Ironclads gap).
+    p('cyc-wr', 'WR', 'Eli Strand', 'Glaciers', 2, { SHORT: 3, CONTEST: 1 }),
+    p('cyc-te', 'TE', 'Bo Mattson', 'Bighorns', 2, { SHORT: 1, DEEP: 1, BLOCK: 2 }),
+    p('cyc-ol', 'OL', 'Anders Wahl', 'Glaciers', 3, { RUN: 2, BLOCK: 1 }),
+    p('cyc-k', 'K', 'Finn Aas', 'Glaciers', 2, { KICK: 1 }),
+    p('cyc-dl', 'DL', 'Nova Sterling', 'Gales', 3, { BLITZ: 3 }),
+    p('cyc-lb', 'LB', 'Rook Halvorsen', 'Glaciers', 4, { 'RUN STOP': 2, BLITZ: 2 }),
+    p('cyc-cb1', 'CB', 'Theo Brandt', 'Bighorns', 2, { COVER: 2, BALL: 1 }),
+    p('cyc-cb2', 'CB', 'Ines Calloway', 'Bighorns', 2, { COVER: 1, BLITZ: 2 }),
+    p('cyc-s', 'S', 'Mara Lind', 'Glaciers', 3, { COVER: 2, 'RUN STOP': 1, BLITZ: 1 }),
+    p('cyc-brb', 'RB', 'Juno Price', 'Gales', 3, { RUN: 2, SHORT: 2 }, true),
+    p('cyc-blb', 'LB', 'Gus Varga', 'Bighorns', 2, { 'RUN STOP': 1, COVER: 2 }, true),
+    p('cyc-bdl', 'DL', 'Ike Frostad', 'Glaciers', 3, { 'RUN STOP': 2, BLITZ: 1 }, true),
+  ],
+  cards: [
+    card('inside-zone', 'Inside Zone', 2, 'offense', ['RUN'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('counter', 'Counter', 1, 'offense', ['RUN'], 1, '+2 if the defense called BLITZ',
+      { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
+    card('qb-power', 'QB Power', 1, 'offense', ['RUN'], 1, '+2; only works if the ball carrier is the QB',
+      { kind: 'qbPower', bonus: 2 }),
+    card('lead-block', 'Lead Block', 1, 'offense', ['RUN'], 0, "Add your TE's BLOCK rating", { kind: 'leadBlock' }),
+    card('bootleg', 'Bootleg', 1, 'offense', ['SHORT'], 1, '+3 if the defense called RUN STOP',
+      { kind: 'ifOpponentCall', call: 'RUN STOP', bonus: 3 }),
+    card('check-down', 'Check-Down', 1, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('rb-screen', 'RB Screen', 1, 'offense', ['SHORT'], 1, 'Your RB is the target. Use his RUN number. +2 if the defense called RUN STOP.',
+      { kind: 'rbScreen', call: 'RUN STOP', bonus: 2 }),
+    card('avalanche-blitz', 'Avalanche Blitz', 2, 'defense', ['BLITZ'], 0,
+      '+1; if you win by 4 or more, the offense loses 1 Momentum',
+      { kind: 'avalanche', bonus: 1, winBy: 4, drain: 1 }),
+    card('stunt', 'Stunt', 1, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
+      { kind: 'cancelOffenseMatchup', offenseCall: 'SHORT' }),
+    card('safety-over-top', 'Safety Over the Top', 1, 'defense', ['COVER'], 1,
+      '+1 if the offense called DEEP; if you win the play, draw a card',
+      { kind: 'safetyOverTop', bonus: 1 }),
+    card('gap-control', 'Gap Control', 1, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
+  ],
+}
+
+// Night Owls. Stars and clubs match the printed cards (Stars aren't used in Rookie play).
+export const nightOwls: Team = {
+  id: 'owls',
+  name: 'Night Owls',
+  short: 'Owls',
+  color: '#5B2A86',
+  players: [
+    p('owls-qb', 'QB', 'Cal Whitaker', 'Gales', 3, { SHORT: 2, DEEP: 2, RUN: 1, READ: 1 }),
+    p('owls-rb', 'RB', 'Dante Ruiz', 'Bighorns', 3, { RUN: 2, SHORT: 1 }),
+    p('owls-wr', 'WR', 'Jonah Pike', 'Glaciers', 2, { SHORT: 1, DEEP: 2, YAC: 1 }),
+    p('owls-te', 'TE', 'Abby Schiller', 'Gales', 4, { SHORT: 2, DEEP: 2, CONTEST: 3, BLOCK: 1 }),
+    p('owls-ol', 'OL', 'Hank Doyle', 'Bighorns', 3, { RUN: 2, BLOCK: 1 }),
+    p('owls-k', 'K', 'Lars Pettit', 'Glaciers', 2, { KICK: 1 }),
+    p('owls-dl', 'DL', 'Marcus Kane', 'Dragons', 3, { 'RUN STOP': 2, BLITZ: 1 }),
+    p('owls-lb', 'LB', 'Noah Schiller', 'Gales', 4, { 'RUN STOP': 2, BLITZ: 2, COVER: 1 }),
+    p('owls-cb1', 'CB', 'Zoe Lindqvist', 'Glaciers', 3, { COVER: 2, BALL: 1 }),
+    p('owls-cb2', 'CB', 'Ruby Okoro', 'Bighorns', 2, { COVER: 1, BLITZ: 1 }),
+    p('owls-s', 'S', 'Wes Calder', 'Dragons', 3, { COVER: 2, 'RUN STOP': 1 }),
+    p('owls-bwr', 'WR', 'Kit Navarro', 'Gales', 2, { SHORT: 2, YAC: 2 }, true),
+    p('owls-brb', 'RB', 'Arlo Fenn', 'Glaciers', 2, { RUN: 2, SHORT: 2 }, true),
+    p('owls-blb', 'LB', 'Sully Boone', 'Bighorns', 2, { 'RUN STOP': 1, COVER: 2 }, true),
+  ],
+  cards: [
+    card('jump-ball', 'Jump Ball', 1, 'offense', ['DEEP'], 1, 'Your TE must be the target. Add your TE\'s CONTEST number.', { kind: 'jumpBall' }),
+    card('quick-slant', 'Quick Slant', 1, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('screen-pass', 'Screen Pass', 1, 'offense', ['SHORT'], 0, '+2 if the defense called BLITZ',
+      { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
+    card('inside-zone', 'Inside Zone', 1, 'offense', ['RUN'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('draw-play', 'Draw Play', 1, 'offense', ['RUN'], 0, '+2 if the defense called BLITZ',
+      { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
+    card('play-action', 'Play Action', 1, 'offense', ['SHORT', 'DEEP'], 1, '+3 if the defense called RUN STOP',
+      { kind: 'ifOpponentCall', call: 'RUN STOP', bonus: 3 }),
+    card('wr-reverse', 'WR Reverse', 1, 'offense', ['RUN'], 1, "A WR carries the ball. Add the WR's YAC. RUN STOP gets no matchup bonus.",
+      { kind: 'wrReverse', noMatchupFor: 'RUN STOP' }),
+    card('cover-2', 'Cover 2', 1, 'defense', ['COVER'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('bracket-coverage', 'Bracket Coverage', 1, 'defense', ['COVER'], 1, '+2 if the offense called DEEP',
+      { kind: 'ifOpponentCall', call: 'DEEP', bonus: 2 }),
+    card('gap-control', 'Gap Control', 1, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('qb-spy', 'QB Spy', 1, 'defense', ['RUN STOP'], 1, "+1; +3 instead if the offense's ball carrier is the QB",
+      { kind: 'qbSpy', bonus: 1, qbBonus: 3 }),
+    card('zone-blitz', 'Zone Blitz', 1, 'defense', ['BLITZ'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('stunt', 'Stunt', 1, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
+      { kind: 'cancelOffenseMatchup', offenseCall: 'SHORT' }),
+  ],
+}
+
+// Ironclads (added Dec 22 2026). Stars and clubs match the printed cards (Stars aren't used in Rookie play).
+export const ironclads: Team = {
+  id: 'ironclads',
+  name: 'Ironclads',
+  short: 'Ironclads',
+  color: '#B4530F',
+  players: [
+    p('iron-qb', 'QB', 'Cole Brannigan', 'Bighorns', 2, { SHORT: 1, DEEP: 1, RUN: 1 }),
+    p('iron-rb', 'RB', 'Tank Okafor', 'Bighorns', 3, { RUN: 3, SHORT: 1 }),
+    // SHORT +2 → +3 Dec 22 2026 (balance: Ironclads SHORT +3 → +4; Lab version A).
+    p('iron-wr', 'WR', 'Jalen Frost', 'Glaciers', 3, { SHORT: 3, DEEP: 2, YAC: 1 }),
+    p('iron-te', 'TE', 'Hollis Grey', 'Dragons', 2, { SHORT: 1, DEEP: 1, BLOCK: 2 }),
+    p('iron-ol', 'OL', 'Ed Lund', 'Glaciers', 2, { RUN: 1, BLOCK: 1 }),
+    p('iron-k', 'K', 'Nils Ekberg', 'Glaciers', 3, { KICK: 2 }),
+    p('iron-dl', 'DL', 'Bruno Vance', 'Dragons', 4, { 'RUN STOP': 2, BLITZ: 3 }),
+    // RUN STOP +1 (lowered from +2 before release).
+    p('iron-lb', 'LB', 'Dakota Rhee', 'Gales', 3, { 'RUN STOP': 1, BLITZ: 2 }),
+    p('iron-cb1', 'CB', 'Sage Whitfield', 'Gales', 3, { COVER: 2, BLITZ: 1, BALL: 1 }),
+    p('iron-cb2', 'CB', 'Remy Cole', 'Bighorns', 2, { COVER: 1, BALL: 2 }),
+    p('iron-s', 'S', 'Quinn Mercer', 'Dragons', 3, { COVER: 2, 'RUN STOP': 1 }),
+    p('iron-bdl', 'DL', 'Ty Abara', 'Gales', 2, { BLITZ: 2, 'RUN STOP': 1 }, true),
+    p('iron-brb', 'RB', 'Leo Pratt', 'Glaciers', 2, { RUN: 2, SHORT: 1 }, true),
+    p('iron-bs', 'S', 'Mack Ferris', 'Bighorns', 2, { COVER: 2, BALL: 1 }, true),
+  ],
+  cards: [
+    card('inside-zone', 'Inside Zone', 1, 'offense', ['RUN'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('lead-block', 'Lead Block', 1, 'offense', ['RUN'], 0, "Add your TE's BLOCK rating", { kind: 'leadBlock' }),
+    card('counter', 'Counter', 1, 'offense', ['RUN'], 1, '+2 if the defense called BLITZ',
+      { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
+    card('quick-slant', 'Quick Slant', 1, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('check-down', 'Check-Down', 1, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('play-action', 'Play Action', 1, 'offense', ['SHORT', 'DEEP'], 1, '+3 if the defense called RUN STOP',
+      { kind: 'ifOpponentCall', call: 'RUN STOP', bonus: 3 }),
+    card('gap-control', 'Gap Control', 1, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('qb-spy', 'QB Spy', 1, 'defense', ['RUN STOP'], 1, "+1; +3 instead if the offense's ball carrier is the QB",
+      { kind: 'qbSpy', bonus: 1, qbBonus: 3 }),
+    card('cover-2', 'Cover 2', 1, 'defense', ['COVER'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('press-man', 'Press Man', 1, 'defense', ['COVER'], 1, '+1; +2 instead if your picked Player has COVER +2 or more',
+      { kind: 'pressMan', bonus: 1, strongBonus: 2, strongCover: 2 }),
+    card('zone-blitz', 'Zone Blitz', 1, 'defense', ['BLITZ'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('stunt', 'Stunt', 1, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
+      { kind: 'cancelOffenseMatchup', offenseCall: 'SHORT' }),
+    card('strip-sack', 'Strip Sack', 1, 'defense', ['BLITZ'], 1, "If this play is a sack, the ball comes loose: it's your ball.",
+      { kind: 'stripSack' }),
+  ],
+}
+
+/**
+ * Rating changes to the rules-file rosters. A team saved from Settings before the change gets it too,
+ * as long as that Player's ratings were still exactly the old ones (a coach's own edits are kept).
+ */
+export const ROSTER_UPDATES: { teamId: string; playerId: string; from: Player['ratings']; to: Player['ratings'] }[] = [
+  { teamId: 'hawks', playerId: 'hawks-lb', from: { 'RUN STOP': 2, COVER: 1 }, to: { 'RUN STOP': 2, BLITZ: 1, COVER: 1 } },
+  { teamId: 'cyclones', playerId: 'cyc-qb', from: { SHORT: 1, DEEP: 1, RUN: 2, READ: 3 }, to: { SHORT: 1, DEEP: 2, RUN: 2, READ: 3 } },
+  { teamId: 'cyclones', playerId: 'cyc-wr', from: { SHORT: 2, CONTEST: 1 }, to: { SHORT: 3, CONTEST: 1 } },
+  { teamId: 'ironclads', playerId: 'iron-wr', from: { SHORT: 2, DEEP: 2, YAC: 1 }, to: { SHORT: 3, DEEP: 2, YAC: 1 } },
+]
+
+/**
+ * Lineup swaps (who starts, who's on the bench). A team saved from Settings before the swap gets it too,
+ * as long as every Player in the swap still has the old bench setting (a coach's own lineup is kept).
+ */
+export const LINEUP_UPDATES: { teamId: string; bench: Record<string, boolean> }[] = [
+  { teamId: 'hawks', bench: { 'hawks-bwr1': false, 'hawks-wr2': true } }, // Maddox starts, Rio to the bench
+]
+
+export const rookie: RulesBook = {
+  version: 'Rookie v0.3.1',
+  mode: 'Rookie',
+  settings,
+  matchup: {
+    RUN: { 'RUN STOP': 'defense', BLITZ: 'even', COVER: 'offense' },
+    SHORT: { 'RUN STOP': 'even', BLITZ: 'offense', COVER: 'defense' },
+    DEEP: { 'RUN STOP': 'offense', BLITZ: 'defense', COVER: 'even' },
+  },
+  lineup: {
+    // Any starting ball carrier can run it, even with no RUN number (+0). Changed Dec 22 2026; was 'anyWithRating'.
+    RUN: { anchor: 'OL', pick: ['RB', 'QB', 'WR', 'TE'] },
+    SHORT: { anchor: 'QB', pick: ['WR', 'TE', 'RB'] },
+    DEEP: { anchor: 'QB', pick: ['WR', 'TE'] },
+    // Any starting defender can be the defense's playmaker, even with +0 for the call (changed Dec 22 2026).
+    'RUN STOP': { anchor: 'DL', pick: ['LB', 'S', 'CB', 'DL'] },
+    BLITZ: { anchor: 'DL', pick: ['LB', 'S', 'CB', 'DL'] },
+    COVER: { anchor: 'S', pick: ['CB', 'LB', 'S', 'DL'] },
+  },
+  // Margin = offense total - defense total. Rows cover every margin from -infinity to +infinity.
+  resultChart: [
+    { min: -Infinity, max: -7, RUN: { kind: 'fumble' }, SHORT: { kind: 'interception' }, DEEP: { kind: 'interception' } },
+    { min: -6, max: -6, RUN: { kind: 'gain', yards: -1 }, SHORT: { kind: 'interception' }, DEEP: { kind: 'interception' } },
+    { min: -5, max: -4, RUN: { kind: 'gain', yards: -1 }, SHORT: { kind: 'sackOrIncomplete', yards: -7 }, DEEP: { kind: 'sackOrIncomplete', yards: -7 } },
+    { min: -3, max: -1, RUN: { kind: 'gain', yards: 2 }, SHORT: { kind: 'incomplete' }, DEEP: { kind: 'incomplete' } },
+    { min: 0, max: 0, RUN: { kind: 'gain', yards: 5 }, SHORT: { kind: 'gain', yards: 7 }, DEEP: { kind: 'incomplete' } },
+    { min: 1, max: 2, RUN: { kind: 'gain', yards: 5 }, SHORT: { kind: 'gain', yards: 7 }, DEEP: { kind: 'gain', yards: 20 } },
+    { min: 3, max: 3, RUN: { kind: 'gain', yards: 8 }, SHORT: { kind: 'gain', yards: 11 }, DEEP: { kind: 'gain', yards: 20 } },
+    { min: 4, max: 5, RUN: { kind: 'gain', yards: 8 }, SHORT: { kind: 'gain', yards: 11 }, DEEP: { kind: 'gain', yards: 30 } },
+    { min: 6, max: 6, RUN: { kind: 'gain', yards: 14 }, SHORT: { kind: 'gain', yards: 18 }, DEEP: { kind: 'gain', yards: 30 } },
+    { min: 7, max: Infinity, RUN: { kind: 'gain', yards: 14 }, SHORT: { kind: 'gain', yards: 18 }, DEEP: { kind: 'gain', yards: 50 } },
+  ],
+  teams: [thunderHawks, cyclones, nightOwls, ironclads],
+}
+
+export default rookie
