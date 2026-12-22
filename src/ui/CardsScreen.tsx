@@ -122,7 +122,6 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
           {shownPlayers.length === 0 && <p className="muted">No Players match.</p>}
           {shownPlayers.map((e) => (
             <button key={e.team.id + e.player.id} className="player" style={{ borderLeft: `6px solid ${e.team.color}` }} onClick={() => setOpenPlayer(e)}>
-              <span className="slot">{e.player.slot}</span>
               <span className="pname">
                 <Portrait name={e.player.name} slot={e.player.slot} size={36} color={e.team.color} />
                 {e.player.name}{e.player.bench ? ' (bench)' : ''}

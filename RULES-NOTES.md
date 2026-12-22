@@ -295,3 +295,4 @@ Where the rules left a gap, the app picks the reading that is simplest for kids.
      - **On one device:** Settings → "Show player portraits" turns them off there.
 129. **Kept small:** the 512 × 512 originals were shrunk to 192 × 192 (about 28 KB each, 148 KB for all five). They're bundled with the app and cached for offline play. Nothing is loaded from anywhere else.
 130. **Looks only:** no rule, number or saved game changed.
+131. **No separate position column.** The playmaker list and the Cards page list no longer have a position column, since the portrait circle already shows the position. Players with card art keep their position on a small tag in the portrait's corner, so every row still shows it.

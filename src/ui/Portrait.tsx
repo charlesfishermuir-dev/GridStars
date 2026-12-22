@@ -30,11 +30,15 @@ export function portraitFor(name: string): string | undefined {
 export function Portrait({ name, slot, color, size = 40 }: { name: string; slot: string; color: string; size?: number }) {
   const url = portraitFor(name)
   if (url) {
+    // The position rides on a small tag in the corner, so it still shows next to the art.
     return (
-      <img
-        className="portrait" src={url} alt="" width={size} height={size} loading="lazy" decoding="async"
-        style={{ borderColor: color }}
-      />
+      <span className="portrait-art" style={{ width: size, height: size }}>
+        <img
+          className="portrait" src={url} alt="" width={size} height={size} loading="lazy" decoding="async"
+          style={{ borderColor: color }}
+        />
+        {size >= 32 && <span className="portrait-tag" style={{ background: color, color: ink(color) }}>{slot}</span>}
+      </span>
     )
   }
   return (

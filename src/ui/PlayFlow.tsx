@@ -542,7 +542,6 @@ function PlayerPicker({ title, team, call, value, onPick, list: given, cardName 
             className={`player ${value === player.id ? 'on' : ''}`}
             onClick={() => onPick(player.id)}
           >
-            <span className="slot">{player.slot}</span>
             <span className="pname"><Portrait name={player.name} slot={player.slot} size={36} color={team.color} />{player.name}</span>
             <span className="prating">
               {key && <span className="swap" title={`${cardName}: uses ${key} instead of ${call}`}><s>{call} {signed(callRating)}</s> {key} </span>}
