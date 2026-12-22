@@ -29,7 +29,7 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
           <Portrait name={player.name} size={96} color={team.color} />
           <h2 style={{ color: tc(team.color) }}>{player.slot} · {team.name}</h2>
           <p className="muted">
-            <span className="stars">{'★'.repeat(player.stars)}</span> {player.stars} Stars · {player.club || 'no club'} · 
+            <span className="stars">{'★'.repeat(player.stars)}</span> {player.stars} Stars{player.pro ? ' · Pro ability' : ''} · {player.club || 'no club'} · 
             {player.bench ? 'Bench (not in Rookie games)' : 'Starter'}
           </p>
           <table className="lab-table">

@@ -58,7 +58,7 @@ Notes for this "home wifi" way:
 ```
 cd ~/Projects/GridStars && npm test
 ```
-You should see `Tests  207 passed`. If a test fails after you changed a rule on purpose, the test is checking the old number: tell Claude what you changed and it will update the test.
+You should see `Tests  214 passed`. If a test fails after you changed a rule on purpose, the test is checking the old number: tell Claude what you changed and it will update the test.
 
 ---
 

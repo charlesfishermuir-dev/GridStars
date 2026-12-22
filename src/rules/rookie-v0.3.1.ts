@@ -2,7 +2,7 @@
 // EVERY number the game uses lives in this file. Change a number here, not in the engine.
 // The most common test knobs (matchup bonus, drives per team) can also be changed in the app's Settings screen.
 
-import type { Card, Player, RulesBook, Settings, Team } from './types'
+import type { Card, Player, RatingKey, RulesBook, Settings, Team } from './types'
 
 /** Hands (the app tracks these only for a computer coach): 3 cards to start, both coaches draw 1 at every new drive. */
 export const HAND = { start: 3, perDrive: 1 }
@@ -44,6 +44,9 @@ const p = (
   ratings: Player['ratings'], bench = false,
 ): Player => ({ id, slot, name, club, stars, bench, ratings })
 
+/** This Player's printed card has a named Pro ability (+1 toward Stars; the ability itself isn't used in Rookie). */
+const pro = (pl: Player): Player => ({ ...pl, pro: true })
+
 const card = (
   id: string, name: string, copies: number, side: Card['side'], useWith: Card['useWith'],
   cost: number, text: string, effect: Card['effect'],
@@ -55,23 +58,23 @@ export const thunderHawks: Team = {
   short: 'Hawks',
   color: '#e8a317',
   players: [
-    p('hawks-qb', 'QB', 'Everest Muir', 'Dragons', 4, { SHORT: 3, DEEP: 2, RUN: 1, READ: 2 }),
-    p('hawks-rb', 'RB', 'Milo Grant', 'Bighorns', 2, { RUN: 1, SHORT: 2, BLOCK: 1 }),
-    p('hawks-wr1', 'WR', 'Tre Kestrel', 'Dragons', 3, { SHORT: 3, YAC: 2 }),
+    p('hawks-qb', 'QB', 'Everest Muir', 'Dragons', 5, { SHORT: 3, DEEP: 2, RUN: 1, READ: 2 }),
+    p('hawks-rb', 'RB', 'Milo Grant', 'Bighorns', 3, { RUN: 1, SHORT: 2, BLOCK: 1 }),
+    pro(p('hawks-wr1', 'WR', 'Tre Kestrel', 'Dragons', 4, { SHORT: 3, YAC: 2 })),
     // Maddox starts and Rio goes to the bench (Dec 22 2026): Hawks DEEP was Everest +2 + 0 = +2, now +5.
     // Ids are unchanged, so saved games still find both Players.
-    p('hawks-bwr1', 'WR', 'Maddox Muir', 'Dragons', 3, { SHORT: 1, DEEP: 3 }),
-    p('hawks-ol', 'OL', 'Gideon Pryor', 'Dragons', 2, { RUN: 1, BLOCK: 1 }),
-    p('hawks-k', 'K', 'Pip Laurent', 'Dragons', 2, { KICK: 1 }),
-    p('hawks-dl', 'DL', 'Bram Osei', 'Bighorns', 3, { 'RUN STOP': 2, BLITZ: 1 }),
+    pro(p('hawks-bwr1', 'WR', 'Maddox Muir', 'Dragons', 4, { SHORT: 1, DEEP: 3 })),
+    p('hawks-ol', 'OL', 'Gideon Pryor', 'Dragons', 1, { RUN: 1, BLOCK: 1 }),
+    p('hawks-k', 'K', 'Pip Laurent', 'Dragons', 1, { KICK: 1 }),
+    p('hawks-dl', 'DL', 'Bram Osei', 'Bighorns', 2, { 'RUN STOP': 2, BLITZ: 1 }),
     // BLITZ +1 added Dec 22 2026 (balance: Hawks BLITZ +1 → +2).
-    p('hawks-lb', 'LB', 'Kenji Vale', 'Dragons', 3, { 'RUN STOP': 2, BLITZ: 1, COVER: 1 }),
-    p('hawks-cb1', 'CB', 'Nia Castillo', 'Dragons', 4, { COVER: 2, BALL: 2 }),
-    p('hawks-cb2', 'CB', 'Ari Moss', 'Glaciers', 2, { COVER: 1, BALL: 1 }),
+    pro(p('hawks-lb', 'LB', 'Kenji Vale', 'Dragons', 4, { 'RUN STOP': 2, BLITZ: 1, COVER: 1 })),
+    pro(p('hawks-cb1', 'CB', 'Nia Castillo', 'Dragons', 3, { COVER: 2, BALL: 2 })),
+    p('hawks-cb2', 'CB', 'Ari Moss', 'Glaciers', 1, { COVER: 1, BALL: 1 }),
     p('hawks-s', 'S', 'Jude Rennick', 'Gales', 3, { COVER: 2, 'RUN STOP': 1, BALL: 1 }),
-    p('hawks-wr2', 'WR', 'Rio Banks', 'Gales', 2, { SHORT: 2, RUN: 1, YAC: 2 }, true),
-    p('hawks-bwr2', 'WR', 'Dez Harlan', 'Bighorns', 2, { SHORT: 1, DEEP: 1, CONTEST: 3 }, true),
-    p('hawks-bcb', 'CB', 'Lucas Pell', 'Gales', 3, { COVER: 2, BLITZ: 1 }, true),
+    p('hawks-wr2', 'WR', 'Rio Banks', 'Gales', 3, { SHORT: 2, RUN: 1, YAC: 2 }, true),
+    p('hawks-bwr2', 'WR', 'Dez Harlan', 'Bighorns', 3, { SHORT: 1, DEEP: 1, CONTEST: 3 }, true),
+    p('hawks-bcb', 'CB', 'Lucas Pell', 'Gales', 2, { COVER: 2, BLITZ: 1 }, true),
   ],
   cards: [
     card('quick-slant', 'Quick Slant', 2, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
@@ -102,21 +105,21 @@ export const cyclones: Team = {
   color: '#3b82f6',
   players: [
     // DEEP +1 → +2 Dec 22 2026 (balance: Cyclones DEEP +2 → +3).
-    p('cyc-qb', 'QB', 'Mateo Reyes', 'Glaciers', 4, { SHORT: 1, DEEP: 2, RUN: 2, READ: 3 }),
-    p('cyc-rb', 'RB', 'Brooks Muir', 'Dragons', 3, { RUN: 3, SHORT: 1 }),
+    p('cyc-qb', 'QB', 'Mateo Reyes', 'Glaciers', 5, { SHORT: 1, DEEP: 2, RUN: 2, READ: 3 }),
+    pro(p('cyc-rb', 'RB', 'Brooks Muir', 'Dragons', 4, { RUN: 3, SHORT: 1 })),
     // SHORT +2 → +3 Dec 22 2026 (balance: Cyclones SHORT +3 → +4; closes the Cyclones–Ironclads gap).
-    p('cyc-wr', 'WR', 'Eli Strand', 'Glaciers', 2, { SHORT: 3, CONTEST: 1 }),
+    p('cyc-wr', 'WR', 'Eli Strand', 'Glaciers', 3, { SHORT: 3, CONTEST: 1 }),
     p('cyc-te', 'TE', 'Bo Mattson', 'Bighorns', 2, { SHORT: 1, DEEP: 1, BLOCK: 2 }),
-    p('cyc-ol', 'OL', 'Anders Wahl', 'Glaciers', 3, { RUN: 2, BLOCK: 1 }),
-    p('cyc-k', 'K', 'Finn Aas', 'Glaciers', 2, { KICK: 1 }),
-    p('cyc-dl', 'DL', 'Nova Sterling', 'Gales', 3, { BLITZ: 3 }),
-    p('cyc-lb', 'LB', 'Rook Halvorsen', 'Glaciers', 4, { 'RUN STOP': 2, BLITZ: 2 }),
+    pro(p('cyc-ol', 'OL', 'Anders Wahl', 'Glaciers', 3, { RUN: 2, BLOCK: 1 })),
+    p('cyc-k', 'K', 'Finn Aas', 'Glaciers', 1, { KICK: 1 }),
+    pro(p('cyc-dl', 'DL', 'Nova Sterling', 'Gales', 3, { BLITZ: 3 })),
+    pro(p('cyc-lb', 'LB', 'Rook Halvorsen', 'Glaciers', 4, { 'RUN STOP': 2, BLITZ: 2 })),
     p('cyc-cb1', 'CB', 'Theo Brandt', 'Bighorns', 2, { COVER: 2, BALL: 1 }),
     p('cyc-cb2', 'CB', 'Ines Calloway', 'Bighorns', 2, { COVER: 1, BLITZ: 2 }),
     p('cyc-s', 'S', 'Mara Lind', 'Glaciers', 3, { COVER: 2, 'RUN STOP': 1, BLITZ: 1 }),
     p('cyc-brb', 'RB', 'Juno Price', 'Gales', 3, { RUN: 2, SHORT: 2 }, true),
-    p('cyc-blb', 'LB', 'Gus Varga', 'Bighorns', 2, { 'RUN STOP': 1, COVER: 2 }, true),
-    p('cyc-bdl', 'DL', 'Ike Frostad', 'Glaciers', 3, { 'RUN STOP': 2, BLITZ: 1 }, true),
+    pro(p('cyc-blb', 'LB', 'Gus Varga', 'Bighorns', 3, { 'RUN STOP': 1, COVER: 2 }, true)),
+    pro(p('cyc-bdl', 'DL', 'Ike Frostad', 'Glaciers', 3, { 'RUN STOP': 2, BLITZ: 1 }, true)),
   ],
   cards: [
     card('inside-zone', 'Inside Zone', 2, 'offense', ['RUN'], 0, '+1', { kind: 'flat', bonus: 1 }),
@@ -149,19 +152,19 @@ export const nightOwls: Team = {
   short: 'Owls',
   color: '#5B2A86',
   players: [
-    p('owls-qb', 'QB', 'Cal Whitaker', 'Gales', 3, { SHORT: 2, DEEP: 2, RUN: 1, READ: 1 }),
-    p('owls-rb', 'RB', 'Dante Ruiz', 'Bighorns', 3, { RUN: 2, SHORT: 1 }),
-    p('owls-wr', 'WR', 'Jonah Pike', 'Glaciers', 2, { SHORT: 1, DEEP: 2, YAC: 1 }),
+    p('owls-qb', 'QB', 'Cal Whitaker', 'Gales', 4, { SHORT: 2, DEEP: 2, RUN: 1, READ: 1 }),
+    p('owls-rb', 'RB', 'Dante Ruiz', 'Bighorns', 2, { RUN: 2, SHORT: 1 }),
+    p('owls-wr', 'WR', 'Jonah Pike', 'Glaciers', 3, { SHORT: 1, DEEP: 2, YAC: 1 }),
     p('owls-te', 'TE', 'Abby Schiller', 'Gales', 4, { SHORT: 2, DEEP: 2, CONTEST: 3, BLOCK: 1 }),
-    p('owls-ol', 'OL', 'Hank Doyle', 'Bighorns', 3, { RUN: 2, BLOCK: 1 }),
-    p('owls-k', 'K', 'Lars Pettit', 'Glaciers', 2, { KICK: 1 }),
-    p('owls-dl', 'DL', 'Marcus Kane', 'Dragons', 3, { 'RUN STOP': 2, BLITZ: 1 }),
+    p('owls-ol', 'OL', 'Hank Doyle', 'Bighorns', 2, { RUN: 2, BLOCK: 1 }),
+    p('owls-k', 'K', 'Lars Pettit', 'Glaciers', 1, { KICK: 1 }),
+    p('owls-dl', 'DL', 'Marcus Kane', 'Dragons', 2, { 'RUN STOP': 2, BLITZ: 1 }),
     p('owls-lb', 'LB', 'Noah Schiller', 'Gales', 4, { 'RUN STOP': 2, BLITZ: 2, COVER: 1 }),
-    p('owls-cb1', 'CB', 'Zoe Lindqvist', 'Glaciers', 3, { COVER: 2, BALL: 1 }),
+    p('owls-cb1', 'CB', 'Zoe Lindqvist', 'Glaciers', 2, { COVER: 2, BALL: 1 }),
     p('owls-cb2', 'CB', 'Ruby Okoro', 'Bighorns', 2, { COVER: 1, BLITZ: 1 }),
-    p('owls-s', 'S', 'Wes Calder', 'Dragons', 3, { COVER: 2, 'RUN STOP': 1 }),
+    p('owls-s', 'S', 'Wes Calder', 'Dragons', 2, { COVER: 2, 'RUN STOP': 1 }),
     p('owls-bwr', 'WR', 'Kit Navarro', 'Gales', 2, { SHORT: 2, YAC: 2 }, true),
-    p('owls-brb', 'RB', 'Arlo Fenn', 'Glaciers', 2, { RUN: 2, SHORT: 2 }, true),
+    p('owls-brb', 'RB', 'Arlo Fenn', 'Glaciers', 3, { RUN: 2, SHORT: 2 }, true),
     p('owls-blb', 'LB', 'Sully Boone', 'Bighorns', 2, { 'RUN STOP': 1, COVER: 2 }, true),
   ],
   cards: [
@@ -198,16 +201,16 @@ export const ironclads: Team = {
     p('iron-qb', 'QB', 'Cole Brannigan', 'Bighorns', 2, { SHORT: 1, DEEP: 1, RUN: 1 }),
     p('iron-rb', 'RB', 'Tank Okafor', 'Bighorns', 3, { RUN: 3, SHORT: 1 }),
     // SHORT +2 → +3 Dec 22 2026 (balance: Ironclads SHORT +3 → +4; Lab version A).
-    p('iron-wr', 'WR', 'Jalen Frost', 'Glaciers', 3, { SHORT: 3, DEEP: 2, YAC: 1 }),
+    p('iron-wr', 'WR', 'Jalen Frost', 'Glaciers', 4, { SHORT: 3, DEEP: 2, YAC: 1 }),
     p('iron-te', 'TE', 'Hollis Grey', 'Dragons', 2, { SHORT: 1, DEEP: 1, BLOCK: 2 }),
-    p('iron-ol', 'OL', 'Ed Lund', 'Glaciers', 2, { RUN: 1, BLOCK: 1 }),
-    p('iron-k', 'K', 'Nils Ekberg', 'Glaciers', 3, { KICK: 2 }),
+    p('iron-ol', 'OL', 'Ed Lund', 'Glaciers', 1, { RUN: 1, BLOCK: 1 }),
+    p('iron-k', 'K', 'Nils Ekberg', 'Glaciers', 1, { KICK: 2 }),
     p('iron-dl', 'DL', 'Bruno Vance', 'Dragons', 4, { 'RUN STOP': 2, BLITZ: 3 }),
     // RUN STOP +1 (lowered from +2 before release).
-    p('iron-lb', 'LB', 'Dakota Rhee', 'Gales', 3, { 'RUN STOP': 1, BLITZ: 2 }),
+    p('iron-lb', 'LB', 'Dakota Rhee', 'Gales', 2, { 'RUN STOP': 1, BLITZ: 2 }),
     p('iron-cb1', 'CB', 'Sage Whitfield', 'Gales', 3, { COVER: 2, BLITZ: 1, BALL: 1 }),
     p('iron-cb2', 'CB', 'Remy Cole', 'Bighorns', 2, { COVER: 1, BALL: 2 }),
-    p('iron-s', 'S', 'Quinn Mercer', 'Dragons', 3, { COVER: 2, 'RUN STOP': 1 }),
+    p('iron-s', 'S', 'Quinn Mercer', 'Dragons', 2, { COVER: 2, 'RUN STOP': 1 }),
     p('iron-bdl', 'DL', 'Ty Abara', 'Gales', 2, { BLITZ: 2, 'RUN STOP': 1 }, true),
     p('iron-brb', 'RB', 'Leo Pratt', 'Glaciers', 2, { RUN: 2, SHORT: 1 }, true),
     p('iron-bs', 'S', 'Mack Ferris', 'Bighorns', 2, { COVER: 2, BALL: 1 }, true),
@@ -250,6 +253,64 @@ export const ROSTER_UPDATES: { teamId: string; playerId: string; from: Player['r
  * Lineup swaps (who starts, who's on the bench). A team saved from Settings before the swap gets it too,
  * as long as every Player in the swap still has the old bench setting (a coach's own lineup is kept).
  */
+/**
+ * Stars (printed on each card) come from the ratings:
+ *   every call rating (RUN, SHORT, DEEP, RUN STOP, COVER, BLITZ) counts in full,
+ *   every extra (READ, YAC, CONTEST, BLOCK, BALL, KICK) counts half,
+ *   +1 if the card has a named Pro ability.
+ * Then: 0–1.5 = 1★, 2–3 = 2★, 3.5–4.5 = 3★, 5–6 = 4★, 6.5 and up = 5★.
+ * Stars don't change any play math.
+ */
+export const STAR_RULE = {
+  calls: ['RUN', 'SHORT', 'DEEP', 'RUN STOP', 'COVER', 'BLITZ'] as RatingKey[],
+  extras: ['READ', 'YAC', 'CONTEST', 'BLOCK', 'BALL', 'KICK'] as RatingKey[],
+  extraWeight: 0.5,
+  proBonus: 1,
+  /** highest score for each Star count, 1★ to 4★; anything above the last is 5★ */
+  bands: [1.5, 3, 4.5, 6],
+  min: 1,
+  max: 5,
+}
+
+/**
+ * Stars changed to match the printed cards (Dec 22 2026). A team saved from Settings gets the new Stars
+ * only if that Player still has the old printed Stars (Stars a coach typed in are kept).
+ */
+export const STAR_UPDATES: { teamId: string; playerId: string; from: number; to: number }[] = [
+  { teamId: 'hawks', playerId: 'hawks-qb', from: 4, to: 5 },
+  { teamId: 'hawks', playerId: 'hawks-rb', from: 2, to: 3 },
+  { teamId: 'hawks', playerId: 'hawks-wr1', from: 3, to: 4 },
+  { teamId: 'hawks', playerId: 'hawks-bwr1', from: 3, to: 4 },
+  { teamId: 'hawks', playerId: 'hawks-ol', from: 2, to: 1 },
+  { teamId: 'hawks', playerId: 'hawks-k', from: 2, to: 1 },
+  { teamId: 'hawks', playerId: 'hawks-dl', from: 3, to: 2 },
+  { teamId: 'hawks', playerId: 'hawks-lb', from: 3, to: 4 },
+  { teamId: 'hawks', playerId: 'hawks-cb1', from: 4, to: 3 },
+  { teamId: 'hawks', playerId: 'hawks-cb2', from: 2, to: 1 },
+  { teamId: 'hawks', playerId: 'hawks-wr2', from: 2, to: 3 },
+  { teamId: 'hawks', playerId: 'hawks-bwr2', from: 2, to: 3 },
+  { teamId: 'hawks', playerId: 'hawks-bcb', from: 3, to: 2 },
+  { teamId: 'cyclones', playerId: 'cyc-qb', from: 4, to: 5 },
+  { teamId: 'cyclones', playerId: 'cyc-rb', from: 3, to: 4 },
+  { teamId: 'cyclones', playerId: 'cyc-wr', from: 2, to: 3 },
+  { teamId: 'cyclones', playerId: 'cyc-k', from: 2, to: 1 },
+  { teamId: 'cyclones', playerId: 'cyc-blb', from: 2, to: 3 },
+  { teamId: 'owls', playerId: 'owls-qb', from: 3, to: 4 },
+  { teamId: 'owls', playerId: 'owls-rb', from: 3, to: 2 },
+  { teamId: 'owls', playerId: 'owls-wr', from: 2, to: 3 },
+  { teamId: 'owls', playerId: 'owls-ol', from: 3, to: 2 },
+  { teamId: 'owls', playerId: 'owls-k', from: 2, to: 1 },
+  { teamId: 'owls', playerId: 'owls-dl', from: 3, to: 2 },
+  { teamId: 'owls', playerId: 'owls-cb1', from: 3, to: 2 },
+  { teamId: 'owls', playerId: 'owls-s', from: 3, to: 2 },
+  { teamId: 'owls', playerId: 'owls-brb', from: 2, to: 3 },
+  { teamId: 'ironclads', playerId: 'iron-wr', from: 3, to: 4 },
+  { teamId: 'ironclads', playerId: 'iron-ol', from: 2, to: 1 },
+  { teamId: 'ironclads', playerId: 'iron-k', from: 3, to: 1 },
+  { teamId: 'ironclads', playerId: 'iron-lb', from: 3, to: 2 },
+  { teamId: 'ironclads', playerId: 'iron-s', from: 3, to: 2 },
+]
+
 export const LINEUP_UPDATES: { teamId: string; bench: Record<string, boolean> }[] = [
   { teamId: 'hawks', bench: { 'hawks-bwr1': false, 'hawks-wr2': true } }, // Maddox starts, Rio to the bench
 ]

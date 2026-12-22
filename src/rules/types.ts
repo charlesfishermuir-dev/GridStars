@@ -18,6 +18,8 @@ export interface Player {
   stars: number
   bench: boolean
   ratings: Partial<Record<RatingKey, number>>
+  /** the printed card has a named Pro ability (counts +1 toward Stars) */
+  pro?: boolean
 }
 
 /** What a Play card does once it "works" (fits the call and is paid for). */

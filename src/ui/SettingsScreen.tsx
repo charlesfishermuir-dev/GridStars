@@ -1,3 +1,4 @@
+import { clampStars } from '../engine/stars'
 import { useState } from 'react'
 import { rookie, settings as defaults } from '../rules/rookie-v0.3.1'
 import type { Player, RatingKey, Settings, Slot, Team } from '../rules/types'
@@ -117,7 +118,7 @@ function TeamEditor({ team, onChange }: { team: Team; onChange: (t: Team) => voi
           </div>
           <div className="row">
             <label>Club <input value={p.club} onChange={(e) => setPlayer(p.id, { ...p, club: e.target.value })} /></label>
-            <label>Stars <input type="number" inputMode="numeric" value={p.stars} onChange={(e) => setPlayer(p.id, { ...p, stars: Number(e.target.value) || 0 })} /></label>
+            <label>Stars (1–5) <input type="number" inputMode="numeric" min={1} max={5} value={p.stars} onChange={(e) => setPlayer(p.id, { ...p, stars: clampStars(Number(e.target.value)) })} /></label>
             <label className="check"><input type="checkbox" checked={p.bench} onChange={(e) => setPlayer(p.id, { ...p, bench: e.target.checked })} /> Bench</label>
           </div>
           <div className="ratings">

@@ -257,3 +257,21 @@ Where the rules left a gap, the app picks the reading that is simplest for kids.
      - The images are bundled into the app, so they work offline and nothing is loaded from elsewhere.
      - Players without a file show no portrait.
 119. **The "Powered by Netlify" badge** isn't part of the app. Netlify adds its own script (`/.netlify/scripts/hud`) to every page of sites on its free plan. Hiding the badge is locked to paid Netlify plans (Project configuration → General → "Powered by Netlify badge"). Hosting that adds nothing to the page, such as GitHub Pages (`npm run build:github`), avoids it.
+
+## Stars match the printed cards (Dec 22 2026)
+
+120. **Stars now follow the printed cards' rule.**
+     - **The score:** every call rating (RUN, SHORT, DEEP, RUN STOP, COVER, BLITZ) counts in full, every extra (READ, YAC, CONTEST, BLOCK, BALL, KICK) counts half, and a named Pro ability adds +1.
+     - **Score to Stars:** 0–1.5 = 1★, 2–3 = 2★, 3.5–4.5 = 3★, 5–6 = 4★, 6.5 and up = 5★.
+     - The numbers live in `STAR_RULE` in the rules file. **Ratings and clubs didn't change.** Stars don't change any play math, so games, the Lab and saved games play exactly as before.
+121. **Pro abilities:** ten printed cards have one. Hawks: Tre Kestrel, Maddox Muir, Kenji Vale, Nia Castillo. Cyclones: Brooks Muir, Anders Wahl, Nova Sterling, Rook Halvorsen, Gus Varga, Ike Frostad. The Night Owls and Ironclads have none.
+     - The app records only *that* a card has one (it counts toward Stars and shows as "Pro ability" on the Cards page). The ability itself isn't part of Rookie.
+122. **New Stars** (32 Players changed):
+     - **Hawks:** Everest 5, Milo 3, Tre 4, Maddox 4, Gideon 1, Pip 1, Bram 2, Kenji 4, Nia 3, Ari 1, Jude 3; bench Rio 3, Dez 3, Lucas 2.
+     - **Cyclones:** Mateo 5, Brooks 4, Eli 3, Bo 2, Anders 3, Finn 1, Nova 3, Rook 4, Theo 2, Ines 2, Mara 3; bench Juno 3, Gus 3, Ike 3.
+     - **Night Owls:** Cal 4, Dante 2, Jonah 3, Abby 4, Hank 2, Lars 1, Marcus 2, Noah 4, Zoe 2, Ruby 2, Wes 2; bench Kit 2, Arlo 3, Sully 2.
+     - **Ironclads:** Cole 2, Tank 3, Jalen 4, Hollis 2, Ed 1, Nils 1, Bruno 4, Dakota 2, Sage 3, Remy 2, Quinn 2; bench Ty 2, Leo 2, Mack 2.
+     - **Starter totals:** Hawks 31, Cyclones 32, Night Owls 28, Ironclads 26.
+123. **1★ to 5★ everywhere:** the Cards page shows 1 to 5 stars, and the Stars box in Settings takes 1–5.
+124. **Teams saved from Settings** get the new Stars only for Players whose Stars are still the old printed number. Stars a coach typed in are kept. Pro abilities are filled in from the rules file.
+125. **A test recomputes every Player's Stars** from the rule and checks them against the rules file, so a later rating change that should move a Player's Stars fails the tests until the Stars are updated too.

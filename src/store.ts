@@ -1,6 +1,6 @@
 // Everything is saved in this browser's localStorage. No accounts, no server.
 
-import { LINEUP_UPDATES, ROSTER_UPDATES, rookie, settings as defaultSettings } from './rules/rookie-v0.3.1'
+import { LINEUP_UPDATES, ROSTER_UPDATES, STAR_UPDATES, rookie, settings as defaultSettings } from './rules/rookie-v0.3.1'
 import type { Settings, Team } from './rules/types'
 import type { SavedGame } from './engine/types'
 import type { SeasonRecord, Seasons } from './engine/season'
@@ -58,6 +58,19 @@ export function loadTeams(): Team[] {
   for (const u of ROSTER_UPDATES) {
     const pl = saved.find((t) => t.id === u.teamId)?.players.find((x) => x.id === u.playerId)
     if (pl && sameRatings(pl.ratings, u.from)) pl.ratings = { ...u.to }
+  }
+  // Stars changed to match the printed cards: only where the saved Stars are still the old printed ones.
+  for (const u of STAR_UPDATES) {
+    const pl = saved.find((t) => t.id === u.teamId)?.players.find((x) => x.id === u.playerId)
+    if (pl && pl.stars === u.from) pl.stars = u.to
+  }
+  // Pro abilities (printed on the card, not editable) come from the rules file.
+  for (const t of saved) {
+    const rules = rookie.teams.find((r) => r.id === t.id)
+    for (const pl of t.players) {
+      const r = rules?.players.find((x) => x.id === pl.id)
+      if (r?.pro && pl.pro === undefined) pl.pro = true
+    }
   }
   // Stars and clubs added to the rules file later (Owls, Ironclads) fill in saved Players that still have none.
   for (const t of saved) {
