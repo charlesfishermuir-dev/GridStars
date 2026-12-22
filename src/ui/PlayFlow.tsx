@@ -15,6 +15,7 @@ import { canStepBack, computerHuddle, playSteps, type FlowStep } from '../engine
 import { startingTotals } from '../engine/preroll'
 import { CountUp, Die3D, shakeScreen, tc, teamVars } from './fx'
 import { CallIcon } from './icons'
+import { setPlayInProgress } from '../swUpdate'
 import { CardZoom, PlayCard } from './PlayCard'
 
 type Step = FlowStep
@@ -44,6 +45,11 @@ export function PlayFlow({ setup, state, checkMath, setCheckMath, showDiceGrid, 
   const defTeam = setup.teams[def]
 
   const [step, setStep] = useState<Step>('calls')
+  // A new app version waits until this play is entered (see swUpdate.ts).
+  useEffect(() => {
+    setPlayInProgress(true)
+    return () => setPlayInProgress(false)
+  }, [])
   // What the person (or people) tapped. A computer side's choices come from the engine instead (below).
   const [offCallP, setOffCall] = useState<OffenseCall | null>(null)
   const [defCallP, setDefCall] = useState<DefenseCall | null>(null)

@@ -5,8 +5,10 @@ import '@fontsource/bebas-neue/latin-400.css'
 import './index.css'
 import App from './App.tsx'
 import { installTapToSkip } from './ui/fx'
+import { startUpdates } from './swUpdate'
 
 installTapToSkip()
+startUpdates()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
