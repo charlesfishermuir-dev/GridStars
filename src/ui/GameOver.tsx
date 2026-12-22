@@ -40,6 +40,9 @@ export function GameOver({ game, state, past, onInfo, onStats, onUndo, onDone }:
   const longest = state.log
     .filter((r) => r.kind === 'play' && r.yards > 0 && !r.turnover && (r.result === 'gain'))
     .sort((x, y) => y.yards - x.yards)[0]
+  const longestPlayer = longest?.offenseParts
+    ? setup.teams[longest.offense].players.find((p) => p.id === longest.offenseParts!.pick.id)
+    : undefined
   useEffect(() => {
     if (past || cheered.has(setup.id)) return
     cheered.add(setup.id)
@@ -75,11 +78,13 @@ export function GameOver({ game, state, past, onInfo, onStats, onUndo, onDone }:
         <div className="highlights">
           <div className="hl">
             <div className="hl-label">Longest play</div>
+            {longestPlayer && <Portrait name={longestPlayer.name} slot={longestPlayer.slot} size={40} color={setup.teams[longest!.offense].color} />}
             <div className="hl-num">{longest ? `${longest.yards} yds` : '—'}</div>
             <div className="hl-who">{longest ? `${longest.offenseParts?.pick.name ?? ''} (${setup.teams[longest.offense].short})` : 'no gains'}</div>
           </div>
           <div className="hl">
             <div className="hl-label">Most yards</div>
+            {topRunner && yards(topRunner) > 0 && <Portrait name={topRunner.name} slot={topRunner.slot} size={40} color={setup.teams[topRunner.team].color} />}
             <div className="hl-num">{topRunner && yards(topRunner) > 0 ? `${yards(topRunner)} yds` : '—'}</div>
             <div className="hl-who">{topRunner && yards(topRunner) > 0 ? `${topRunner.name} (${setup.teams[topRunner.team].short})` : 'no one yet'}</div>
           </div>
@@ -94,10 +99,10 @@ export function GameOver({ game, state, past, onInfo, onStats, onUndo, onDone }:
 
       <section className="card">
         <h2>Stars of the game</h2>
-        {yards(topRunner) > 0 && <p className="star-line"><Portrait name={topRunner.name} size={36} color={setup.teams[topRunner.team].color} />{topRunner.name} ({setup.teams[topRunner.team].short}): {yards(topRunner)} yards</p>}
-        {topPasser.passYds > 0 && <p className="star-line"><Portrait name={topPasser.name} size={36} color={setup.teams[topPasser.team].color} />{topPasser.name} ({setup.teams[topPasser.team].short}): {topPasser.passYds} passing yards</p>}
+        {yards(topRunner) > 0 && <p className="star-line"><Portrait name={topRunner.name} slot={topRunner.slot} size={36} color={setup.teams[topRunner.team].color} />{topRunner.name} ({setup.teams[topRunner.team].short}): {yards(topRunner)} yards</p>}
+        {topPasser.passYds > 0 && <p className="star-line"><Portrait name={topPasser.name} slot={topPasser.slot} size={36} color={setup.teams[topPasser.team].color} />{topPasser.name} ({setup.teams[topPasser.team].short}): {topPasser.passYds} passing yards</p>}
         {defScore(topDefender) > 0 && (
-          <p className="star-line"><Portrait name={topDefender.name} size={36} color={setup.teams[topDefender.team].color} />{topDefender.name} ({setup.teams[topDefender.team].short}): {[
+          <p className="star-line"><Portrait name={topDefender.name} slot={topDefender.slot} size={36} color={setup.teams[topDefender.team].color} />{topDefender.name} ({setup.teams[topDefender.team].short}): {[
             topDefender.sacks && `${topDefender.sacks} sack${topDefender.sacks > 1 ? 's' : ''}`,
             topDefender.ints && `${topDefender.ints} INT`,
             topDefender.fumblesForced && `${topDefender.fumblesForced} forced fumble`,

@@ -70,6 +70,11 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onLab }: {
               Show the dice grid before the roll
             </label>
             <p className="muted">The dice grid only shows when "Check my math" is off.</p>
+            <label className="check">
+              <input type="checkbox" checked={prefs.portraits} onChange={(e) => setPrefs({ ...prefs, portraits: e.target.checked })} />
+              Show player portraits
+            </label>
+            <p className="muted">Players without a portrait (or with this off) show their position in a team-color circle.</p>
           </section>
 
           <section className="card">

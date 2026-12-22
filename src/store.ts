@@ -110,8 +110,10 @@ export interface Prefs {
   showDiceGrid: boolean
   /** sound effects (off until someone turns them on) */
   sound: boolean
+  /** player portraits (card art) on this device */
+  portraits: boolean
 }
-export const loadPrefs = (): Prefs => ({ checkMath: true, showDiceGrid: true, sound: false, ...read<Partial<Prefs>>(KEYS.prefs, {}) })
+export const loadPrefs = (): Prefs => ({ checkMath: true, showDiceGrid: true, sound: false, portraits: true, ...read<Partial<Prefs>>(KEYS.prefs, {}) })
 export const savePrefs = (p: Prefs) => write(KEYS.prefs, p)
 
 // ---------- Seasons ----------

@@ -26,10 +26,10 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
       <main className="screen">
         <TopBar title={player.name} onBack={() => setOpenPlayer(null)} />
         <section className="card" style={{ borderColor: team.color }}>
-          <Portrait name={player.name} size={96} color={team.color} />
+          <Portrait name={player.name} slot={player.slot} size={96} color={team.color} />
           <h2 style={{ color: tc(team.color) }}>{player.slot} · {team.name}</h2>
           <p className="muted">
-            <span className="stars">{'★'.repeat(player.stars)}</span> {player.stars} Stars{player.pro ? ` · Pro: ${player.pro}` : ''} · {player.club || 'no club'} · 
+            <span className="stars">{'★'.repeat(player.stars)}</span> {player.stars} Stars{player.pro ? ` · Pro: ${player.pro}` : ''} · {player.club || 'no club'} ·{' '}
             {player.bench ? 'Bench (not in Rookie games)' : 'Starter'}
           </p>
           <table className="lab-table">
@@ -124,7 +124,7 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
             <button key={e.team.id + e.player.id} className="player" style={{ borderLeft: `6px solid ${e.team.color}` }} onClick={() => setOpenPlayer(e)}>
               <span className="slot">{e.player.slot}</span>
               <span className="pname">
-                <Portrait name={e.player.name} size={36} color={e.team.color} />
+                <Portrait name={e.player.name} slot={e.player.slot} size={36} color={e.team.color} />
                 {e.player.name}{e.player.bench ? ' (bench)' : ''}
                 <span className="pmeta">
                   <span className="stars" aria-label={`${e.player.stars} Stars`}>{'★'.repeat(e.player.stars)}</span>

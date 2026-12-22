@@ -456,6 +456,9 @@ button.pcard { cursor: pointer; }
 .pname .pmeta { flex-basis: 100%; }
 .prating { font-family: var(--display); font-weight: 400; font-size: 1.6rem; }
 .portrait { flex: none; border-radius: 50%; object-fit: cover; border: 2px solid var(--team, var(--line)); background: #0b120d; }
+.portrait-slot { display: inline-grid; place-items: center; font-family: var(--display); letter-spacing: 0.02em; line-height: 1; }
+.hl .portrait { align-self: center; margin-bottom: 2px; }
+.card > .portrait { align-self: center; }
 .pick-line, .star-line { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .star-line { justify-content: flex-start; }
 

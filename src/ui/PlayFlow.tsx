@@ -390,7 +390,7 @@ function ComputerPick({ title, team, call, pickId }: { title: string; team: Team
     <section className="card compcard teamcard" style={teamVars(team.color)}>
       <h2 style={{ color: tc(team.color) }}>{title}</h2>
       <p className="anchor">{anchor ? `${anchor.slot} ${anchor.name} ${signed(anchor.ratings[call] ?? 0)}` : 'no anchor on roster (+0)'} (automatic)</p>
-      <p className="big-text pick-line">{entry && <Portrait name={entry.player.name} size={44} color={team.color} />}Computer picks {entry ? `${entry.player.slot} ${entry.player.name}` : 'no one'}</p>
+      <p className="big-text pick-line">{entry && <Portrait name={entry.player.name} slot={entry.player.slot} size={44} color={team.color} />}Computer picks {entry ? `${entry.player.slot} ${entry.player.name}` : 'no one'}</p>
     </section>
   )
 }
@@ -543,7 +543,7 @@ function PlayerPicker({ title, team, call, value, onPick, list: given, cardName 
             onClick={() => onPick(player.id)}
           >
             <span className="slot">{player.slot}</span>
-            <span className="pname"><Portrait name={player.name} size={36} color={team.color} />{player.name}</span>
+            <span className="pname"><Portrait name={player.name} slot={player.slot} size={36} color={team.color} />{player.name}</span>
             <span className="prating">
               {key && <span className="swap" title={`${cardName}: uses ${key} instead of ${call}`}><s>{call} {signed(callRating)}</s> {key} </span>}
               {signed(rating)}

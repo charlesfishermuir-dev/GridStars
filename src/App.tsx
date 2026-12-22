@@ -20,6 +20,7 @@ import { LabScreen } from './ui/LabScreen'
 import { CardsScreen } from './ui/CardsScreen'
 import { StatsScreen } from './ui/StatsScreen'
 import { setSoundOn, sfx } from './ui/sound'
+import { setPortraitsOn } from './ui/Portrait'
 
 export type Screen =
   | { name: 'home' }
@@ -84,6 +85,8 @@ export default function App() {
   }, [screen])
 
   useEffect(() => setSoundOn(prefs.sound), [prefs.sound])
+  // set during render, so screens drawn right after the switch already use it
+  setPortraitsOn(prefs.portraits)
 
   const startGame = (setup: GameSetup) => {
     setGame({

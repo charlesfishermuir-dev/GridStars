@@ -1,9 +1,15 @@
 # Player portraits (card art)
 
-Put a Player's card art here, named after the Player: lower case, a dash between the words.
+Each folder here is one **set** of portraits. Which set the app uses, and whether portraits show at all,
+is set in `src/portraits.json` (no code changes needed):
 
-    everest-muir.png   brooks-muir.png   maddox-muir.png   abby-schiller.png   noah-schiller.png
+    { "enabled": true, "set": "placeholder" }
 
-.png, .jpg or .webp all work. Any Player with a file here gets a small round portrait on the
-playmaker list, the game-over Stars of the game and the Cards page. A Player without one shows no portrait.
-Keep the files small (about 200 × 200 pixels): they're bundled into the app for offline play.
+- `placeholder/`: temporary AI placeholder art (Dec 22 2026) for Everest Muir, Brooks Muir, Maddox Muir,
+  Abby Schiller and Noah Schiller.
+- To switch to hand-drawn art: make a folder such as `hand-drawn/`, put the images in it, and change `"set"` to `"hand-drawn"`.
+- To turn portraits off everywhere: set `"enabled": false`. (Each device can also turn them off in Settings.)
+
+File names: the Player's name in lower case with dashes, for example `everest-muir.jpg`. `.jpg`, `.png` and `.webp` all work.
+Keep them small: about 192 × 192 pixels and under 40 KB. They're bundled into the app for offline play.
+A Player without a portrait in the chosen set (or with portraits off) shows their position (QB, WR…) in a team-color circle.

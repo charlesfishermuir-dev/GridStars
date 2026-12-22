@@ -282,3 +282,16 @@ Where the rules left a gap, the app picks the reading that is simplest for kids.
      - **The test** checks every Pro ability against this printed list, by Player and name, not against Stars.
      - **Teams saved from Settings** get the ability names filled in, including teams saved earlier today with the yes/no version.
      - The abilities themselves still aren't part of Rookie play.
+
+## Player portraits (Dec 22 2026)
+
+127. **Small round portraits** now show in four places: the playmaker list (and the computer's pick), the Cards page (the list and each Player's page), and the game-over screen (the Longest play and Most yards highlights, and Stars of the game).
+     - **With art:** Everest Muir, Brooks Muir, Maddox Muir, Abby Schiller and Noah Schiller show their card art.
+     - **Without art:** every other Player shows their position (QB, WR, LB…) in a circle of their team's color.
+128. **The art is a temporary AI placeholder.** It lives in its own folder, `src/assets/portraits/placeholder/`.
+     - **Which set shows:** `src/portraits.json` (`{ "enabled": true, "set": "placeholder" }`) chooses the set.
+     - **To use hand-drawn art later:** add a folder such as `hand-drawn/` with the same file names (`everest-muir.jpg`…) and change `"set"`. No code changes.
+     - **To turn portraits off for everyone:** set `"enabled": false`.
+     - **On one device:** Settings → "Show player portraits" turns them off there.
+129. **Kept small:** the 512 × 512 originals were shrunk to 192 × 192 (about 28 KB each, 148 KB for all five). They're bundled with the app and cached for offline play. Nothing is loaded from anywhere else.
+130. **Looks only:** no rule, number or saved game changed.
