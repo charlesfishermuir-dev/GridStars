@@ -64,6 +64,8 @@ You should see `Tests  207 passed`. If a test fails after you changed a rule on 
 
 ## Part 2: Put it online for free (works anywhere, installs on the phone, works offline)
 
+> **Where it lives now (since Dec 22 2026):** https://charlesfishermuir-dev.github.io/GridStars/ (GitHub Pages, repo `charlesfishermuir-dev/GridStars`). Every push to `main` runs the tests and puts the new version live by itself, in about a minute. The old Netlify address (`gridstars-gameday.netlify.app`) stays on the last version uploaded there, but it no longer gets updates: the Netlify credits ran out, and Netlify's free plan adds its own badge script to every page.
+
 Pick **one** of these. **Netlify is the easiest** (no code tools, drag and drop). **GitHub Pages** is better if you'll update often: after the first setup, every update goes live by itself.
 
 ### Option A: Netlify (drag and drop)

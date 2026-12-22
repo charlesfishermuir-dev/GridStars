@@ -1,6 +1,6 @@
 # GridStars Game Day: notes for Claude Code
 
-A companion app for a kids' football card game (Vite + React + TypeScript PWA, deployed by zip upload to Netlify, project "gridstars-gameday").
+A companion app for a kids' football card game (Vite + React + TypeScript PWA). Live on GitHub Pages: https://charlesfishermuir-dev.github.io/GridStars/ (public repo charlesfishermuir-dev/GridStars; pushing to `main` deploys through .github/workflows/deploy.yml). Netlify is retired (out of credits; its free plan injects a badge script).
 
 ## Privacy (never break these)
 - No accounts, sign-in, or personal names beyond the coach nicknames already in the app.
