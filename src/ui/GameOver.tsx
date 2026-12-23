@@ -94,6 +94,7 @@ export function GameOver({ game, state, past, onInfo, onStats, onUndo, onDone }:
             <div className="hl-who">{a.short} {sum.turnovers[0]} · {b.short} {sum.turnovers[1]}</div>
           </div>
         </div>
+        {longest?.call && <p className="hl-call">{longest.call}</p>}
         <p className="muted">{new Date(setup.createdAt).toLocaleString()} · {sum.lengthMin} min</p>
       </section>
 
@@ -110,6 +111,18 @@ export function GameOver({ game, state, past, onInfo, onStats, onUndo, onDone }:
         )}
         <p>BIG PLAYs: {a.short} {sum.bigPlays[0]}, {b.short} {sum.bigPlays[1]}</p>
         <button className="big" onClick={onStats}>All stats</button>
+      </section>
+
+      <section className="card">
+        <h2>Play by play</h2>
+        <ol className="pbp">
+          {state.log.map((r) => (
+            <li key={r.index} style={{ borderLeftColor: tc(setup.teams[r.offense].color) }}>
+              <span className="pbp-team">{setup.teams[r.offense].short}</span> {r.call ?? r.headline}
+              {r.points && <b className="pbp-score"> {r.scoreAfter[0]}–{r.scoreAfter[1]}</b>}
+            </li>
+          ))}
+        </ol>
       </section>
 
       <PlaytestCard game={game} state={state} />

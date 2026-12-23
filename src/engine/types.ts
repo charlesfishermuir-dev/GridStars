@@ -112,6 +112,8 @@ export interface PlayRecord {
   kickTotal?: number
   kickNeed?: number
   kickDistance?: number
+  /** the kicker on a field goal */
+  kicker?: { id: string; name: string }
   // result
   result:
     | 'gain' | 'incomplete' | 'sack' | 'fumble' | 'interception'
@@ -130,6 +132,8 @@ export interface PlayRecord {
   points: { team: Side; points: number } | null
   /** big kid-friendly words */
   headline: string
+  /** play-by-play call with the Players' names (see callline.ts); missing on a record the call can't name */
+  call?: string
   detail: string
   reminders: string[]
   momentumChanges: MomentumChange[]

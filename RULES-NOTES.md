@@ -301,3 +301,27 @@ Where the rules left a gap, the app picks the reading that is simplest for kids.
      - **Never mid-play:** if a play is being entered (Huddle through the dice), the reload waits until that play is done.
      - **Nothing is lost:** saved games are in the device's storage, so a reload doesn't lose a game.
      - **One last manual step:** devices still on an older version need one full close and reopen to pick this up. After that, updates arrive by themselves.
+
+133. **Play-by-play calls.** Every play now reads like a broadcast call using the Players on it, for example "Everest Muir 20-yard pass to Maddox Muir, first down!"
+     - **Who is named:**
+       - **The ball carrier or receiver** is the offense's picked Player.
+       - **The passer** on SHORT and DEEP is the QB, who is the anchor for those calls.
+       - **The defender** is the defense's picked Player.
+       - **The kicker** is named on field goals. Punts name the team ("Hawks punt").
+     - **Defender named only on defensive plays.** The defender is named only when the defense made the play: a stop for no gain or a loss, a break-up, an interception, a sack, or a forced fumble. A plain gain doesn't name a tackler.
+     - **Cards named:** WR Reverse, RB Screen and Jump Ball are named at the front ("WR Reverse! Tre Kestrel 8 yards"), but only when the card worked. A decoy isn't named.
+     - **Fumbles:** a fumble or strip sack names the team that recovers it ("recovered by the Cyclones"), because the defense always gets the ball.
+     - **Add-ons:**
+       - "BIG PLAY!" goes in front for doubles.
+       - ", first down!" goes at the end.
+       - Touchdowns are in the line itself ("20-yard TOUCHDOWN pass", "TOUCHDOWN run").
+       - A safety adds ". SAFETY!" and a 4th-down stop adds ". Turnover on downs!".
+     - **Where it shows:**
+       - The result banner (under the big word) and the toast.
+       - The "Last play" line on the scoreboard.
+       - A new Play by play list on the game-over screen, which is also what History opens for a past game.
+       - The longest-play highlight.
+       - A new "Call" column at the end of the play-by-play CSV. Every other column, including Headline, is unchanged.
+     - **Fallback:** if a Player it needs isn't known (no QB on a pass, or an older record), the old wording is used.
+     - **Rules and saved games unchanged:** the call is only words. Results, yards and saved games replay exactly as before.
+     - **Length:** calls stay under 80 characters, so they fit in two lines on a phone.

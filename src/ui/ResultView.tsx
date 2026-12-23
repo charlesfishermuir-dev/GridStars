@@ -10,6 +10,12 @@ type Big = { text: string; sub?: string; side: 0 | 1; confetti?: boolean; sound?
 
 /** The big moments get a full-width banner; everything else gets a small toast. */
 function bigMoment(r: PlayRecord): Big | null {
+  const big = bigMomentText(r)
+  // The play-by-play call goes under the big word; an older record keeps its old line.
+  return big && r.call ? { ...big, sub: r.call } : big
+}
+
+function bigMomentText(r: PlayRecord): Big | null {
   if (r.touchdown) return { text: 'TOUCHDOWN!', sub: r.bigPlay ? 'BIG PLAY!' : undefined, side: r.points?.team ?? r.offense, confetti: true, sound: 'cheer' }
   if (r.safety) return { text: 'SAFETY!', side: r.defense, sound: 'ohhh' }
   if (r.result === 'interception') return { text: 'INTERCEPTION!', side: r.defense, sound: 'ohhh' }
@@ -23,6 +29,7 @@ function bigMoment(r: PlayRecord): Big | null {
 }
 
 function toastText(r: PlayRecord): string {
+  if (r.call) return r.call
   if (r.kind === 'punt' || r.result === 'punt' || r.result === 'touchback') return r.result === 'touchback' ? 'Punt: touchback' : 'Punt'
   if (r.result === 'incomplete') return 'Incomplete'
   const y = `${signed(r.yards)} yard${Math.abs(r.yards) === 1 ? '' : 's'}`

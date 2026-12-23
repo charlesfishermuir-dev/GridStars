@@ -243,7 +243,7 @@ export const PLAY_COLUMNS = [
   'Play', 'Phase', 'Drive', 'Offense', 'Down', 'Distance', 'Ball on', 'Off call', 'Def call',
   'Off card', 'Off card result', 'Def card', 'Def card result', 'Off anchor', 'Off Player', 'Def anchor', 'Def Player',
   'Off die', 'Def die', 'Off total', 'Def total', 'Margin', 'Result', 'Yards', 'Headline',
-  'Score A', 'Score B', 'Momentum A', 'Momentum B', 'Minute',
+  'Score A', 'Score B', 'Momentum A', 'Momentum B', 'Minute', 'Call',
 ]
 
 export function playByPlayCsv(setup: GameSetup, state: GameState): string {
@@ -283,6 +283,7 @@ export function playByPlayCsv(setup: GameSetup, state: GameState): string {
       r.momentumAfter[0],
       r.momentumAfter[1],
       r.at !== undefined ? Math.round((r.at / 60000) * 10) / 10 : '',
+      r.call ?? r.headline,
     ]
   })
   return toCsv([PLAY_COLUMNS, ...rows])

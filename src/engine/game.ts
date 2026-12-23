@@ -4,6 +4,7 @@
 import { rookie } from '../rules/rookie-v0.3.1'
 import type { Card, DefenseCall, OffenseCall, Outcome, Player, RatingKey, Settings, Team } from '../rules/types'
 import { anchorFor, findPlayer, isEligible, kickerFor, pickerList, ratingFor, starters, startingTE } from './lineup'
+import { playCall } from './callline'
 import type {
   Action, CardUse, DriveResult, GameSetup, GameState, MomentumChange, PlayInput, PlayRecord, Side, SideParts,
 } from './types'
@@ -516,6 +517,7 @@ export function resolvePlay(setup: GameSetup, prev: GameState, input: PlayInput)
   }
 
   rec.headline = rec.headline || headlineFor(rec)
+  setCall(setup, rec)
   rec.momentumAfter = [...state.momentum] as [number, number]
   rec.scoreAfter = [...state.score] as [number, number]
   state.log.push(rec)
@@ -523,6 +525,11 @@ export function resolvePlay(setup: GameSetup, prev: GameState, input: PlayInput)
 }
 
 const stripEval = ({ cancelOffenseMatchup: _c, cancelDefenseMatchup: _d, pickRatingKey: _k, pickRule: _p, ...use }: CardEval): CardUse => use
+
+function setCall(setup: GameSetup, rec: PlayRecord): void {
+  const call = playCall(setup, rec)
+  if (call) rec.call = call
+}
 
 function headlineFor(rec: PlayRecord): string {
   const big = rec.bigPlay ? 'BIG PLAY! ' : ''
@@ -652,6 +659,7 @@ export function resolvePunt(setup: GameSetup, prev: GameState): { state: GameSta
   countPlay(state, 0)
   finishDrive(state, 'Punt')
   handOver(setup, state, rec, rec.defense, land.receiverSpot, `${setup.teams[rec.defense].short} ball at their ${land.receiverSpot}.`)
+  setCall(setup, rec)
   rec.momentumAfter = [...state.momentum] as [number, number]
   rec.scoreAfter = [...state.score] as [number, number]
   state.log.push(rec)
@@ -671,6 +679,7 @@ export function resolveFieldGoal(setup: GameSetup, prev: GameState, die: number)
   const kicker = kickerFor(setup.teams[rec.offense])
   const total = die + ratingFor(kicker, 'KICK')
   Object.assign(rec, { kickDie: die, kickTotal: total, kickNeed: need, kickDistance: distance })
+  if (kicker) rec.kicker = { id: kicker.id, name: kicker.name }
   countPlay(state, 0)
   if (total >= need) {
     rec.result = 'fgGood'
@@ -685,6 +694,7 @@ export function resolveFieldGoal(setup: GameSetup, prev: GameState, die: number)
     finishDrive(state, 'Missed FG')
     handOver(setup, state, rec, rec.defense, 100 - state.ballOn, `${setup.teams[rec.defense].short} ball at the spot.`)
   }
+  setCall(setup, rec)
   rec.momentumAfter = [...state.momentum] as [number, number]
   rec.scoreAfter = [...state.score] as [number, number]
   state.log.push(rec)

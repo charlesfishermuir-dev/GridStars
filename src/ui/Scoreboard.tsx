@@ -143,7 +143,7 @@ export function Scoreboard({ game, state, sound, onSound, onPlay, onKick, onSim,
 
       {last && (
         <section className="lastplay">
-          <b>Last play:</b> {last.headline} {last.detail}
+          <b>Last play:</b> {last.call ?? last.headline} {last.detail}
         </section>
       )}
       {state.notices.length > 0 && (
