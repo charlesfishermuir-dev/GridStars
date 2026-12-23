@@ -1,10 +1,11 @@
+import { shownPick } from '../engine/pickshown'
 import { useEffect, useMemo, useState } from 'react'
 import { Portrait } from './Portrait'
 import { rookie } from '../rules/rookie-v0.3.1'
 import type { Call, Card, DefenseCall, OffenseCall, Team } from '../rules/types'
 import { evaluateCard, findCard, pickerWithCard, resolvePlay } from '../engine/game'
 import { DEFENSE_CALLS, OFFENSE_CALLS, anchorFor, findPlayer, pickerList, starters, startingTE } from '../engine/lineup'
-import type { Action, GameSetup, GameState, PlayInput, SideParts } from '../engine/types'
+import type { Action, CardUse, GameSetup, GameState, PlayInput, SideParts } from '../engine/types'
 import type { PickerEntry } from '../engine/game'
 import { DiePad, NumberPad, TopBar, signed } from './common'
 import { DiceGrid, PreRollView, usePreRoll } from './PreRoll'
@@ -300,7 +301,7 @@ export function PlayFlow({ setup, state, checkMath, setCheckMath, showDiceGrid, 
       {current === 'math' && preview && (
         <MathCheck
           setup={setup} offParts={preview.offenseParts!} defParts={preview.defenseParts!}
-          offCard={preview.offenseCard?.name} defCard={preview.defenseCard?.name}
+          offCard={preview.offenseCard?.name} defCard={preview.defenseCard?.name} offCardUse={preview.offenseCard}
           checkMath={checkMath} onDone={commit}
         />
       )}
@@ -550,7 +551,9 @@ function PlayerPicker({ title, team, call, value, onPick, list: given, cardName 
           >
             <span className="pname"><Portrait name={player.name} slot={player.slot} size={36} color={team.color} />{player.name}</span>
             <span className="prating">
-              {key && <span className="swap" title={`${cardName}: uses ${key} instead of ${call}`}><s>{call} {signed(callRating)}</s> {key} </span>}
+              {key && (key.includes('+')
+                ? <span className="swap" title={`${cardName}: adds ${key}`}>{key} </span>
+                : <span className="swap" title={`${cardName}: uses ${key} instead of ${call}`}><s>{call} {signed(callRating)}</s> {key} </span>)}
               {signed(rating)}
             </span>
           </button>
@@ -561,8 +564,8 @@ function PlayerPicker({ title, team, call, value, onPick, list: given, cardName 
 }
 
 /** "Check my math": show the parts, hide the totals until a kid answers. */
-function MathCheck({ setup, offParts, defParts, offCard, defCard, checkMath, onDone }: {
-  setup: GameSetup; offParts: SideParts; defParts: SideParts; offCard?: string; defCard?: string
+function MathCheck({ setup, offParts, defParts, offCard, defCard, offCardUse, checkMath, onDone }: {
+  setup: GameSetup; offParts: SideParts; defParts: SideParts; offCard?: string; defCard?: string; offCardUse?: CardUse | null
   checkMath: boolean; onDone: () => void
 }) {
   type Stage = 'off' | 'def' | 'who' | 'by' | 'done'
@@ -583,7 +586,7 @@ function MathCheck({ setup, offParts, defParts, offCard, defCard, checkMath, onD
 
   return (
     <>
-      <PartsCard setup={setup} parts={offParts} label="Offense" card={offCard} reveal={revealOff} />
+      <PartsCard setup={setup} parts={offParts} label="Offense" card={offCard} cardUse={offCardUse} reveal={revealOff} />
       <PartsCard setup={setup} parts={defParts} label="Defense" card={defCard} reveal={revealDef} />
       {feedback && <p className="feedback">{feedback}</p>}
 
@@ -641,17 +644,18 @@ function MathCheck({ setup, offParts, defParts, offCard, defCard, checkMath, onD
   )
 }
 
-function PartsCard({ setup, parts, label, card, reveal }: {
-  setup: GameSetup; parts: SideParts; label: string; card?: string; reveal: boolean
+function PartsCard({ setup, parts, label, card, cardUse, reveal }: {
+  setup: GameSetup; parts: SideParts; label: string; card?: string; cardUse?: CardUse | null; reveal: boolean
 }) {
   const team = setup.teams[parts.team]
+  const shown = shownPick(parts, cardUse)
   const rows: [string, number][] = [
     ['Die', parts.die],
     [`${parts.anchor.name}`, parts.anchor.rating],
-    [`${parts.pick.name}${parts.pick.key ? ` (${parts.pick.key})` : ''}`, parts.pick.rating],
+    [`${parts.pick.name}${shown.key ? ` (${shown.key})` : ''}`, shown.rating],
   ]
   if (parts.matchup) rows.push(['Matchup', parts.matchup])
-  if (parts.card) rows.push([`${card ?? 'Card'}`, parts.card])
+  if (shown.card) rows.push([`${card ?? 'Card'}`, shown.card])
   return (
     <section className="card parts teamcard" style={teamVars(team.color)}>
       <h2 style={{ color: tc(team.color) }}>{label}: {team.short} {parts.call}</h2>

@@ -246,8 +246,8 @@ export interface PickerEntry {
   player: Player
   /** the number this Player would add for the call, after any rating swap from the card */
   rating: number
-  /** set when the card swaps which rating the Player uses (RB Screen: RUN instead of SHORT) */
-  key?: RatingKey
+  /** set when the card changes which number the Player shows (RB Screen: RUN instead of SHORT; WR Reverse: YAC) */
+  key?: string
   /** the call's own number, shown crossed out next to a swapped one */
   callRating: number
 }
@@ -265,6 +265,10 @@ export function pickerWithCard(
       const ev = card && side === 'offense' ? evaluateCard(card, 'offense', {
         ...ctx, myCall: call, offensePickId: player.id, offensePickSlot: call === 'RUN' ? player.slot : undefined,
       }) : undefined
+      // WR Reverse: the carrier's YAC is the card's bonus, shown on the carrier (see pickshown.ts)
+      if (ev?.status === 'worked' && card!.effect.kind === 'wrReverse') {
+        return { player, rating: rating + ev.bonus, key: rating ? 'RUN + YAC' : 'YAC', callRating: rating }
+      }
       const key = ev?.status === 'worked' ? ev.pickRatingKey : undefined
       return key ? { player, rating: ratingFor(player, key), key, callRating: rating } : { player, rating, callRating: rating }
     })

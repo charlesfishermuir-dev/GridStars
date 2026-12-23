@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { cyclones, nightOwls, rookie, settings as defaultSettings, thunderHawks } from '../rules/rookie-v0.3.1'
 import type { Team } from '../rules/types'
-import { applyAction, findCard, initialState, pickerWithCard, resolvePlay } from './game'
+import { applyAction, findCard, initialState, pickerWithCard, replay, resolvePlay } from './game'
+import { pickLabel, shownPick } from './pickshown'
 import { pickerList } from './lineup'
 import { exportRow, playByPlayCsv, summarize } from './playtest'
 import { diceGrid, roll, startingTotals } from './preroll'
@@ -163,9 +164,67 @@ describe('Playmakers screen shows a swapped rating', () => {
   it('no swap when the card would be a decoy (no Momentum, or no card at all)', () => {
     expect(pickerWithCard(cyclones, 'SHORT', 'offense', rbScreen, ctx('COVER', 0)).every((x) => !x.key)).toBe(true)
     expect(pickerWithCard(cyclones, 'SHORT', 'offense', undefined, ctx('COVER')).every((x) => !x.key)).toBe(true)
-    // WR Reverse adds YAC as a card bonus; it doesn't swap the carrier's RUN number
-    expect(pickerWithCard(thunderHawks, 'RUN', 'offense', findCard(thunderHawks, 'wr-reverse'), { ...ctx('RUN STOP'), offenseTeam: thunderHawks })
+    // WR Reverse with no Momentum is a decoy: nobody shows YAC
+    expect(pickerWithCard(thunderHawks, 'RUN', 'offense', findCard(thunderHawks, 'wr-reverse'), { ...ctx('RUN STOP', 0), offenseTeam: thunderHawks })
       .every((x) => !x.key)).toBe(true)
+  })
+})
+
+describe('WR Reverse and RB Screen show the number the card uses', () => {
+  const hawks = setupFor(thunderHawks, cyclones)
+  const wrReverse = findCard(thunderHawks, 'wr-reverse')
+  const run = (pickId: string) => resolvePlay(hawks, initialState(hawks), input({
+    offenseCardId: 'wr-reverse', offensePickId: pickId, defensePickId: 'cyc-lb', offenseDie: 4, defenseDie: 3,
+  })).record
+
+  it('picker: a WR carrying WR Reverse shows YAC (Tre Kestrel YAC +2), the RB keeps RUN', () => {
+    const list = pickerWithCard(thunderHawks, 'RUN', 'offense', wrReverse, { oppCall: 'RUN STOP', momentum: 1, offenseTeam: thunderHawks })
+    expect(list.find((x) => x.player.name === 'Tre Kestrel')).toMatchObject({ key: 'YAC', rating: 2, callRating: 0 })
+    expect(list.find((x) => x.player.name === 'Milo Grant')!.key).toBeUndefined() // an RB: decoy, plain RUN
+  })
+
+  it('math check, Before the roll and CSV say "Tre Kestrel YAC +2", and the parts still add up', () => {
+    const rec = run('hawks-wr1')
+    const op = rec.offenseParts!
+    const shown = shownPick(op, rec.offenseCard)
+    expect(shown).toEqual({ key: 'YAC', rating: 2, card: 0 })
+    expect(pickLabel(op, rec.offenseCard)).toBe('Tre Kestrel YAC +2')
+    expect(op.die + op.anchor.rating + shown.rating + op.matchup + shown.card).toBe(op.total) // math unchanged
+    const csv = playByPlayCsv(hawks, replay(hawks, [{ type: 'play', input: input({
+      offenseCardId: 'wr-reverse', offensePickId: 'hawks-wr1', defensePickId: 'cyc-lb', offenseDie: 4, defenseDie: 3,
+    }) }]))
+    const [head, row] = csv.trim().split(/\r?\n/).map((l) => l.split(','))
+    expect(row[head.indexOf('Off Player')]).toBe('Tre Kestrel YAC +2')
+  })
+
+  it('a WR with a RUN number too (Rio Banks, old games) shows both, still adding up', () => {
+    const old = structuredClone(thunderHawks)
+    old.players.find((p) => p.id === 'hawks-wr2')!.bench = false
+    old.players.find((p) => p.id === 'hawks-bwr1')!.bench = true
+    const g = setupFor(old, cyclones)
+    const rec = resolvePlay(g, initialState(g), input({
+      offenseCardId: 'wr-reverse', offensePickId: 'hawks-wr2', defensePickId: 'cyc-lb', offenseDie: 4, defenseDie: 3,
+    })).record
+    const op = rec.offenseParts!
+    expect(pickLabel(op, rec.offenseCard)).toBe('Rio Banks RUN + YAC +3')
+    expect(op.die + op.anchor.rating + shownPick(op, rec.offenseCard).rating + op.matchup + shownPick(op, rec.offenseCard).card).toBe(op.total)
+  })
+
+  it('RB Screen: Brooks Muir RUN +3 in the label and the CSV', () => {
+    const g = setupFor(thunderHawks, cyclones)
+    const state: GameState = { ...initialState(g), possession: 1 }
+    const inp = input({ offenseCall: 'SHORT', defenseCall: 'RUN STOP', offenseCardId: 'rb-screen', offensePickId: 'cyc-rb', defensePickId: 'hawks-lb' })
+    const rec = resolvePlay(g, state, inp).record
+    expect(pickLabel(rec.offenseParts!, rec.offenseCard)).toBe('Brooks Muir RUN +3')
+    expect(shownPick(rec.offenseParts!, rec.offenseCard).card).toBe(rec.offenseParts!.card)
+  })
+
+  it('no card, or a decoy: the plain number', () => {
+    const rec = resolvePlay(hawks, initialState(hawks), input({ offensePickId: 'hawks-rb', defensePickId: 'cyc-lb' })).record
+    expect(pickLabel(rec.offenseParts!, rec.offenseCard)).toBe(`Milo Grant +${rec.offenseParts!.pick.rating}`)
+    const decoy = run('hawks-rb')
+    expect(decoy.offenseCard!.status).toBe('decoy')
+    expect(shownPick(decoy.offenseParts!, decoy.offenseCard).key).toBeUndefined()
   })
 })
 

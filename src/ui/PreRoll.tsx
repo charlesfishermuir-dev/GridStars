@@ -5,16 +5,20 @@ import {
   type GridCell, type PreRollInput, type StartingTotals,
 } from '../engine/preroll'
 import type { CardUse, GameSetup, GameState, SideParts } from '../engine/types'
+import { pickLabel, shownPick } from '../engine/pickshown'
 
 const first = (name: string) => name.split(' ')[0]
 const sgn = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
 
 /** "Everest +3, Tre +3, matchup +3, Quick Slant +1" */
 function pieces(parts: SideParts, card: CardUse | null | undefined, cancelledBy: string | null): string[] {
-  const out = [`${first(parts.anchor.name)} ${sgn(parts.anchor.rating)}`, `${first(parts.pick.name)}${parts.pick.key ? ` ${parts.pick.key}` : ''} ${sgn(parts.pick.rating)}`]
+  const shown = shownPick(parts, card)
+  const out = [`${first(parts.anchor.name)} ${sgn(parts.anchor.rating)}`, pickLabel(parts, card, first(parts.pick.name))]
   if (parts.matchup) out.push(`matchup ${sgn(parts.matchup)}`)
   else if (cancelledBy) out.push(`matchup +0 (${cancelledBy})`)
-  if (card) out.push(card.status === 'worked' ? `${card.name} ${sgn(card.bonus)}` : `${card.name} +0 (${card.note.replace(/^Decoy, no effect \((.*)\)$/, 'decoy: $1')})`)
+  // WR Reverse's YAC is already on the carrier, so the card itself shows only its name
+  const cardNum = card ? card.bonus - (parts.card - shown.card) : 0
+  if (card) out.push(card.status === 'worked' ? (cardNum ? `${card.name} ${sgn(cardNum)}` : card.name) : `${card.name} +0 (${card.note.replace(/^Decoy, no effect \((.*)\)$/, 'decoy: $1')})`)
   return out
 }
 

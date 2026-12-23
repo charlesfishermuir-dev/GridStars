@@ -325,3 +325,15 @@ Where the rules left a gap, the app picks the reading that is simplest for kids.
      - **Fallback:** if a Player it needs isn't known (no QB on a pass, or an older record), the old wording is used.
      - **Rules and saved games unchanged:** the call is only words. Results, yards and saved games replay exactly as before.
      - **Length:** calls stay under 80 characters, so they fit in two lines on a phone.
+
+134. **WR Reverse and RB Screen show the number the card uses.** This is a display change only; the math and saved games are unchanged.
+     - **WR Reverse:** the carrier shows his YAC ("Tre Kestrel YAC +2") instead of his RUN number.
+       - The engine still adds the YAC as the card's bonus (note 48), so the YAC is moved onto the carrier's line and the card line no longer repeats it. The parts on screen still add up to the total.
+       - A WR who also has a RUN number (Rio Banks, in old games) shows both: "Rio Banks RUN + YAC +3".
+     - **RB Screen:** the target is labelled with RUN ("Brooks Muir RUN +3") everywhere, not only in the picker.
+     - **Where:**
+       - The playmaker picker.
+       - The Check my math parts.
+       - The Before-the-roll line.
+       - The play-by-play CSV's Off Player column.
+     - **Decoys:** a decoy card (wrong playmaker or not enough Momentum) changes nothing, so the plain number shows.

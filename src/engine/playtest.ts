@@ -1,3 +1,4 @@
+import { pickLabel } from './pickshown'
 // Playtest numbers and the export row for the Playtest Log spreadsheet.
 
 import { rookie } from '../rules/rookie-v0.3.1'
@@ -267,7 +268,7 @@ export function playByPlayCsv(setup: GameSetup, state: GameState): string {
       r.defenseCard?.name ?? (r.defenseDeadHand ? '(dead hand)' : ''),
       r.defenseCard ? r.defenseCard.status : '',
       op ? `${op.anchor.name} +${op.anchor.rating}` : '',
-      op ? `${op.pick.name} +${op.pick.rating}` : '',
+      op ? pickLabel(op, r.offenseCard).replace('−', '-') : '',
       dp ? `${dp.anchor.name} +${dp.anchor.rating}` : '',
       dp ? `${dp.pick.name} +${dp.pick.rating}` : '',
       op?.die ?? r.kickDie ?? '',
