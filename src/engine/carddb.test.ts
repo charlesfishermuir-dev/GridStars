@@ -6,10 +6,10 @@ const teams = rookie.teams
 const none = { team: null, slot: null, call: null, side: null }
 
 describe('card database', () => {
-  it('decks are 13 / 13 / 13', () => {
-    expect(deckSize(thunderHawks)).toBe(13)
-    expect(deckSize(cyclones)).toBe(13)
-    expect(deckSize(nightOwls)).toBe(13)
+  it('decks are 20 / 20 / 20 (Refill and Earn, Dec 23 2026)', () => {
+    expect(deckSize(thunderHawks)).toBe(20)
+    expect(deckSize(cyclones)).toBe(20)
+    expect(deckSize(nightOwls)).toBe(20)
   })
 
   it("lists exactly the cards in each team's deck, with the right copies", () => {
@@ -21,7 +21,7 @@ describe('card database', () => {
         .sort()
       const fromDeck = t.cards.map((c) => [c.id, c.copies]).sort()
       expect(fromDb).toEqual(fromDeck)
-      expect(filterCards(db, { ...none, team: t.id }).reduce((n, e) => n + e.decks.find((d) => d.teamId === t.id)!.copies, 0)).toBe(13)
+      expect(filterCards(db, { ...none, team: t.id }).reduce((n, e) => n + e.decks.find((d) => d.teamId === t.id)!.copies, 0)).toBe(20)
     }
   })
 
@@ -31,7 +31,7 @@ describe('card database', () => {
     const wr = db.find((e) => e.card.id === 'wr-reverse')!
     expect(wr.decks.map((d) => d.teamId).sort()).toEqual(['hawks', 'owls'])
     const qs = db.find((e) => e.card.id === 'quick-slant')!
-    expect(qs.decks).toEqual([{ teamId: 'hawks', team: 'Thunder Hawks', copies: 2 }, { teamId: 'owls', team: 'Night Owls', copies: 1 }, { teamId: 'ironclads', team: 'Ironclads', copies: 1 }])
+    expect(qs.decks).toEqual([{ teamId: 'hawks', team: 'Thunder Hawks', copies: 2 }, { teamId: 'owls', team: 'Night Owls', copies: 2 }, { teamId: 'ironclads', team: 'Ironclads', copies: 2 }])
   })
 
   it('lists every Player, bench included', () => {

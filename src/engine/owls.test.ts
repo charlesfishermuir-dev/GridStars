@@ -33,7 +33,7 @@ describe('Night Owls', () => {
     expect(nightOwls.players.filter((p) => !p.bench)).toHaveLength(11)
     expect(nightOwls.players.filter((p) => p.bench).map((p) => p.name)).toEqual(['Kit Navarro', 'Arlo Fenn', 'Sully Boone'])
     expect(nightOwls.color).toBe('#5B2A86')
-    expect(nightOwls.cards.reduce((n, c) => n + c.copies, 0)).toBe(13)
+    expect(nightOwls.cards.reduce((n, c) => n + c.copies, 0)).toBe(20)
     expect(rookie.teams.map((t) => t.name)).toEqual(['Thunder Hawks', 'Cyclones', 'Night Owls', 'Ironclads'])
   })
 

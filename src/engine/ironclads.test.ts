@@ -111,9 +111,10 @@ describe('Ironclads', () => {
     }
   })
 
-  it('deck sizes: Hawks 13, Cyclones 13, Night Owls 13, Ironclads 13 (1 copy each)', () => {
-    expect([thunderHawks, cyclones, nightOwls, ironclads].map(deckSize)).toEqual([13, 13, 13, 13])
-    expect(ironclads.cards.every((c) => c.copies === 1)).toBe(true)
+  it('deck sizes: 20 each (Refill and Earn, Dec 23 2026)', () => {
+    expect([thunderHawks, cyclones, nightOwls, ironclads].map(deckSize)).toEqual([20, 20, 20, 20])
+    const two = ['inside-zone', 'quick-slant', 'check-down', 'gap-control', 'cover-2', 'zone-blitz', 'strip-sack']
+    for (const c of ironclads.cards) expect(c.copies).toBe(two.includes(c.id) ? 2 : 1)
     expect(ironclads.cards.map((c) => c.name)).toEqual([
       'Inside Zone', 'Lead Block', 'Counter', 'Quick Slant', 'Check-Down', 'Play Action',
       'Gap Control', 'QB Spy', 'Cover 2', 'Press Man', 'Zone Blitz', 'Stunt', 'Strip Sack',

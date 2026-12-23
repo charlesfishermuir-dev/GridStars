@@ -3,7 +3,9 @@
 // Hands are never stored: like everything else, they're worked out from the saved game (setup + plays), so Undo
 // and replay always give the same hands. Each team has its own deck, shuffled from setup.hands.seed:
 //   - deal 3 cards to each side (the person may redraw their 3 once, before the first snap)
-//   - each new drive: both sides draw 1 (the first drive too, so 4 cards at the first snap)
+//   - Refill and Earn (the default): each new drive, both sides draw up to 4 (so 4 cards at the first snap);
+//     the offense draws 1 after a first down or touchdown; the defense draws 1 after a sack, turnover or 4th-down stop
+//   - the old rule (settings.handRule 'classic', or a game saved before Dec 23 2026): each new drive, both sides draw 1
 //   - a played card (worked or a trick) leaves the hand for that team's discard pile
 //   - Safety Over the Top winning a play: that team draws 1
 //   - an empty deck: shuffle that team's discard pile into a new deck
@@ -12,7 +14,22 @@
 import { HAND } from '../rules/rookie-v0.3.1'
 import type { Call, Card, Team } from '../rules/types'
 import { findCard, replay } from './game'
-import type { GameSetup, GameState, SavedGame, Side } from './types'
+import type { GameSetup, GameState, PlayRecord, SavedGame, Side } from './types'
+
+/** Refill and Earn is on for this game (missing in games saved before it existed: the old rule). */
+export const refillAndEarn = (setup: GameSetup): boolean => setup.settings.handRule === 'refill'
+
+/**
+ * Refill and Earn: who earns a card on this play. The offense for a first down or touchdown; the defense for a
+ * sack, turnover (interception, fumble, strip sack) or 4th-down stop. Applies in paper games too (the app shows a toast).
+ */
+export function cardEarns(setup: GameSetup, r: PlayRecord): Side[] {
+  if (!refillAndEarn(setup) || r.kind !== 'play') return []
+  const out: Side[] = []
+  if (r.firstDown || r.touchdown) out.push(r.offense)
+  if (r.result === 'sack' || r.turnover || r.turnoverOnDowns) out.push(r.defense)
+  return out
+}
 
 export interface HandSetup {
   seed: number
@@ -109,13 +126,15 @@ export function handsAt(setup: GameSetup, state: GameState): [SideCards, SideCar
     draw(side, HAND.start)
   }
 
+  const refill = refillAndEarn(setup)
   // Drives that already existed when hands were dealt don't draw.
   const log = state.log
   let drivesDrawn = hs.start === 0 ? 0 : hs.start < log.length ? log[hs.start].driveIndex + 1 : state.drives.length
   const catchUp = (n: number) => {
     for (; drivesDrawn < n; drivesDrawn++) {
-      draw(0, HAND.perDrive)
-      draw(1, HAND.perDrive)
+      for (const side of [0, 1] as Side[]) {
+        draw(side, refill ? Math.max(0, HAND.refillTo - sides[side].hand.length) : HAND.perDrive)
+      }
     }
   }
 
@@ -136,6 +155,7 @@ export function handsAt(setup: GameSetup, state: GameState): [SideCards, SideCar
     if (dc?.status === 'worked' && findCard(setup.teams[r.defense], dc.cardId)?.effect.kind === 'safetyOverTop' && (r.margin ?? 0) < 0) {
       draw(r.defense, 1)
     }
+    for (const side of cardEarns(setup, r)) draw(side, HAND.earn)
   }
   catchUp(state.drives.length)
   return sides

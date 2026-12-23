@@ -212,11 +212,11 @@ export function Banner({ text, sub, color, confetti, onDone }: {
   )
 }
 
-export function Toast({ children, color }: { children: ReactNode; color: string }) {
+export function Toast({ children, color, className = '' }: { children: ReactNode; color: string; className?: string }) {
   const [on, setOn] = useState(true)
   if (!on) return null
   return (
-    <div className="toast" style={teamVars(color)} onAnimationEnd={(e) => e.target === e.currentTarget && setOn(false)} role="status">
+    <div className={`toast ${className}`} style={teamVars(color)} onAnimationEnd={(e) => e.target === e.currentTarget && setOn(false)} role="status">
       {children}
     </div>
   )

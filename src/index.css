@@ -529,6 +529,7 @@ button.pcard { cursor: pointer; }
   padding: 10px 18px; border-radius: 10px; font-size: 1.25rem; line-height: 1.2; text-align: center; width: max-content; max-width: calc(100vw - 32px); background: var(--team); color: var(--team-ink);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); animation: toast 2.2s ease-out both;
 }
+.toast-card { top: calc(env(safe-area-inset-top) + 92px); font-size: 1.3rem; }
 @keyframes toast { 0% { transform: translate(-50%, -40px); opacity: 0; } 12% { transform: translate(-50%, 0); opacity: 1; } 80% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, -20px); opacity: 0; } }
 
 /* ---------- game over ---------- */

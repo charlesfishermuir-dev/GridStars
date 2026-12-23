@@ -28,7 +28,17 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onLab }: {
     setSettings(next)
     const changed: Partial<Settings> = {}
     for (const k of KNOBS) if (next[k.key] !== defaults[k.key]) (changed as Record<string, unknown>)[k.key] = next[k.key]
+    if (next.handRule !== defaults.handRule) changed.handRule = next.handRule
     saveSettings(Object.keys(changed).length ? changed : null)
+  }
+
+  const setHandRule = (rule: 'refill' | 'classic') => {
+    const next = { ...settings, handRule: rule }
+    setSettings(next)
+    const saved: Partial<Settings> = {}
+    for (const k of KNOBS) if (next[k.key] !== defaults[k.key]) (saved as Record<string, unknown>)[k.key] = next[k.key]
+    if (rule !== defaults.handRule) saved.handRule = rule
+    saveSettings(Object.keys(saved).length ? saved : null)
   }
 
   const updateTeam = (t: Team) => {
@@ -56,6 +66,15 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onLab }: {
                 <button onClick={() => setKnob(k.key, Math.min(k.max, (settings[k.key] as number) + 1))}>+</button>
               </div>
             ))}
+            <label className="check">
+              <input type="checkbox" checked={settings.handRule === 'refill'} onChange={(e) => setHandRule(e.target.checked ? 'refill' : 'classic')} />
+              Refill and Earn cards{settings.handRule !== defaults.handRule ? ' ✱' : ''}
+            </label>
+            <p className="muted">
+              {settings.handRule === 'refill'
+                ? 'Each new drive, both coaches draw up to 4 cards. The offense draws 1 after a first down or touchdown; the defense draws 1 after a sack, turnover or 4th-down stop.'
+                : 'Old rule: each new drive, both coaches draw 1 card.'}
+            </p>
             <button className="ghost" onClick={() => { setSettings({ ...defaults }); saveSettings(null) }}>Reset to rules file</button>
           </section>
 

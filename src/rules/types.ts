@@ -125,6 +125,8 @@ export interface Settings {
   momentumTurnover: number
   /** doubles count only when the winner wins by this much or more */
   doublesWinBy: number
+  /** how coaches get cards: 'refill' = Refill and Earn; 'classic' (or missing, in older saved games) = draw 1 each drive */
+  handRule?: 'refill' | 'classic'
 }
 
 export interface RulesBook {

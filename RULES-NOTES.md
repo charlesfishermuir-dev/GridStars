@@ -337,3 +337,26 @@ Where the rules left a gap, the app picks the reading that is simplest for kids.
        - The Before-the-roll line.
        - The play-by-play CSV's Off Player column.
      - **Decoys:** a decoy card (wrong playmaker or not enough Momentum) changes nothing, so the plain number shows.
+
+135. **Refill and Earn (Rookie card rule, on by default since Dec 23 2026).**
+     - **Start of every drive:** both coaches draw up to 4 cards. A coach already holding 4 or more draws nothing. The starting deal is still 3, so both coaches have 4 at the first snap.
+     - **Earned cards:**
+       - The offense draws 1 after a first down or a touchdown.
+       - The defense draws 1 after a sack, a turnover (interception, fumble or strip sack) or a 4th-down stop.
+       - A strip sack is both a sack and a turnover, but earns just 1 card.
+       - A sack in the end zone (a safety) is still a sack, so the defense draws 1.
+       - Punts, field goals, incompletions and ordinary gains earn nothing.
+       - The earned card is drawn right after the play, before the next drive's refill, so a touchdown card can leave a hand above 4.
+       - There's no hand limit; the rule doesn't give one.
+     - **Safety Over the Top** still draws its own card when it wins the play, under both rules.
+     - **Empty deck:** that team's discard pile is shuffled into a new deck, the same as before.
+     - **Decks are now 20 cards.** Every card added was already in that team's deck, so this only raises copy counts:
+       - Hawks: Hot Route, Draw Play, Go Route, Gap Control, QB Spy, Fire Zone, Cover 2.
+       - Cyclones: Check-Down, RB Screen, Lead Block, Gap Control ×2, Safety Over the Top, Stunt.
+       - Night Owls: Quick Slant, Inside Zone, Screen Pass, Cover 2, Gap Control, Zone Blitz, Bracket Coverage.
+       - Ironclads: Inside Zone, Quick Slant, Check-Down, Gap Control, Cover 2, Zone Blitz, Strip Sack.
+       - Teams saved from Settings get the new copies too, unless the coach had changed that card's copies.
+     - **"+1 card" toast:** when a coach earns a card, the result screen shows "+1 card: Hawks" in that team's color. It shows in two-player games too, as a reminder to draw a paper card.
+     - **Setting:** Settings → Rules for new games → "Refill and Earn cards". Turn it off for the old rule: each new drive, both coaches draw 1, and nothing is earned.
+     - **Saved games:** a game saved before this rule keeps the old draw-1 rule and its 13-card decks, because each game stores its own settings and teams. It replays exactly as before.
+     - **Dead hands:** still counted the same way: cards in hand, but none fit the call.

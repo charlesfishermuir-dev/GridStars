@@ -3,14 +3,14 @@ import { HAND, cyclones, rookie, settings as defaultSettings, thunderHawks } fro
 import type { Card, Team } from '../rules/types'
 import { autoAction, decideCall, makeRng } from './ai'
 import { applyAction, initialState, replay } from './game'
-import { deckIds, handCards, handsAt, isDeadHand, personSide, withFreshHands } from './hands'
+import { cardEarns, deckIds, handCards, handsAt, isDeadHand, personSide, refillAndEarn, withFreshHands } from './hands'
 import { labSetup } from './lab'
-import type { Action, GameSetup, GameState, PlayInput, SavedGame, Side } from './types'
+import type { Action, GameSetup, GameState, PlayInput, PlayRecord, SavedGame, Side } from './types'
 
-/** Kids (Hawks, side 0) vs the computer (Cyclones, side 1). Hawks receive. */
-const vsComputer = (seed = 11, redraw?: [boolean, boolean], teams: [Team, Team] = [thunderHawks, cyclones]): GameSetup => ({
+/** Kids (Hawks, side 0) vs the computer (Cyclones, side 1). Hawks receive. Old draw-1 rule unless `rule` says otherwise. */
+const vsComputer = (seed = 11, redraw?: [boolean, boolean], teams: [Team, Team] = [thunderHawks, cyclones], rule: 'classic' | 'refill' = 'classic'): GameSetup => ({
   id: 'hands-test', createdAt: '2026-12-22T00:00:00Z', rulesVersion: rookie.version, mode: 'Rookie',
-  settings: { ...defaultSettings }, teams: structuredClone(teams), coaches: ['Kids', 'Computer'],
+  settings: { ...defaultSettings, handRule: rule }, teams: structuredClone(teams), coaches: ['Kids', 'Computer'],
   testerGroup: 'Kid + parent (7–9)', iCoached: true, firstGame: false, coinWinner: 0, coinChoice: 'receive',
   computer: [null, { difficulty: 'normal', seed: 99 }],
   hands: { seed, start: 0, ...(redraw ? { redraw } : {}) },
@@ -42,7 +42,7 @@ describe('real hands: dealing', () => {
     expect(HAND.start).toBe(3)
     expect(a.hand).toHaveLength(4)
     expect(b.hand).toHaveLength(4)
-    expect(a.deck).toHaveLength(13 - 4)
+    expect(a.deck).toHaveLength(deckIds(thunderHawks).length - 4)
     expect(a.discard).toHaveLength(0)
     expectAllCardsAccounted(setup, state)
   })
@@ -234,5 +234,90 @@ describe('games saved before real hands', () => {
     expect(withFreshHands(twoPlayer, 1)).toBe(twoPlayer)
     const dealt = withFreshHands(oldGame(), 1)
     expect(withFreshHands(dealt, 2)).toBe(dealt)
+  })
+})
+
+describe('Refill and Earn (the default since Dec 23 2026)', () => {
+  const refill = (seed = 11) => vsComputer(seed, undefined, [thunderHawks, cyclones], 'refill')
+  const rec = (over: Partial<PlayRecord>): PlayRecord => ({
+    ...initialState(refill()).log[0], kind: 'play', offense: 0, defense: 1, result: 'gain', yards: 3, firstDown: false,
+    touchdown: false, turnover: false, turnoverOnDowns: false, safety: false, ...over,
+  } as PlayRecord)
+
+  it('is on for new games; a game saved before it (no handRule) keeps the old draw-1 rule', () => {
+    expect(defaultSettings.handRule).toBe('refill')
+    expect(refillAndEarn(refill())).toBe(true)
+    const old = vsComputer()
+    delete old.settings.handRule
+    expect(refillAndEarn(old)).toBe(false)
+    expect(cardEarns(old, rec({ firstDown: true }))).toEqual([])
+  })
+
+  it('who earns a card: offense on a first down or TD; defense on a sack, turnover or 4th-down stop', () => {
+    const s = refill()
+    expect(cardEarns(s, rec({ firstDown: true }))).toEqual([0])
+    expect(cardEarns(s, rec({ touchdown: true }))).toEqual([0])
+    expect(cardEarns(s, rec({ result: 'sack', yards: -5 }))).toEqual([1])
+    expect(cardEarns(s, rec({ result: 'interception', turnover: true }))).toEqual([1])
+    expect(cardEarns(s, rec({ result: 'fumble', turnover: true }))).toEqual([1])
+    expect(cardEarns(s, rec({ result: 'sack', stripSack: true, turnover: true }))).toEqual([1]) // one card, not two
+    expect(cardEarns(s, rec({ turnoverOnDowns: true }))).toEqual([1])
+    expect(cardEarns(s, rec({ yards: 3 }))).toEqual([])
+    expect(cardEarns(s, rec({ result: 'incomplete', yards: 0 }))).toEqual([])
+    expect(cardEarns(s, { ...rec({}), kind: 'punt', result: 'punt' })).toEqual([])
+  })
+
+  it('4 cards at the first snap; a new drive refills both hands up to 4 (no more)', () => {
+    const setup = refill()
+    let state = initialState(setup)
+    expect(handsAt(setup, state).map((s) => s.hand.length)).toEqual([4, 4])
+    const h = handsAt(setup, state)[0].hand
+    // Two plays with a card each and no earns (short gains, no first down), then a punt.
+    state = applyAction(setup, state, play({ offenseCardId: h[0], offenseDie: 3, defenseDie: 3 }))
+    expect(cardEarns(setup, state.log[0])).toEqual([])
+    state = applyAction(setup, state, play({ offenseCardId: handsAt(setup, state)[0].hand[0], offenseDie: 3, defenseDie: 3 }))
+    const before = handsAt(setup, state)[0].hand.length
+    expect(before).toBe(4 - 2 + cardEarns(setup, state.log[1]).length)
+    state = applyAction(setup, state, { type: 'punt' })
+    expect(handsAt(setup, state).map((s) => s.hand.length)).toEqual([4, 4])
+    expectAllCardsAccounted(setup, state)
+  })
+
+  it('whole games: every hand follows the rule play by play, and every card stays accounted for', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const setup = refill(seed)
+      let state = initialState(setup)
+      let guard = 0
+      while (state.phase !== 'over' && guard++ < 200) {
+        const before = handsAt(setup, state)
+        const drives = state.drives.length
+        const next = applyAction(setup, state, autoAction(setup, state))
+        const r = next.log.at(-1)!
+        const after = handsAt(setup, next)
+        for (const side of [0, 1] as Side[]) {
+          const used = r.kind === 'play' && (side === r.offense ? r.offenseCard : side === r.defense ? r.defenseCard : null) ? 1 : 0
+          const sot = r.kind === 'play' && side === r.defense && r.defenseCard?.status === 'worked' &&
+            r.defenseCard.cardId === 'safety-over-top' && (r.margin ?? 0) < 0 ? 1 : 0
+          let want = before[side].hand.length - used + sot + cardEarns(setup, r).filter((x) => x === side).length
+          if (next.drives.length > drives) want = Math.max(want, HAND.refillTo)
+          want = Math.min(want, deckIds(setup.teams[side]).length) // can't hold more than the whole deck
+          expect(after[side].hand.length).toBe(want)
+        }
+        expectAllCardsAccounted(setup, next)
+        state = next
+      }
+    }
+  })
+
+  it('replays the same: the same plays always give the same hands', () => {
+    const setup = refill(3)
+    let state = initialState(setup)
+    const actions: Action[] = []
+    for (let i = 0; i < 25 && state.phase !== 'over'; i++) {
+      const a = autoAction(setup, state)
+      actions.push(a)
+      state = applyAction(setup, state, a)
+    }
+    expect(handsAt(setup, replay(setup, actions))).toEqual(handsAt(setup, state))
   })
 })

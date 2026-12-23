@@ -1,6 +1,6 @@
 // Everything is saved in this browser's localStorage. No accounts, no server.
 
-import { LINEUP_UPDATES, ROSTER_UPDATES, STAR_UPDATES, rookie, settings as defaultSettings } from './rules/rookie-v0.3.1'
+import { DECK_UPDATES, LINEUP_UPDATES, ROSTER_UPDATES, STAR_UPDATES, rookie, settings as defaultSettings } from './rules/rookie-v0.3.1'
 import type { Settings, Team } from './rules/types'
 import type { SavedGame } from './engine/types'
 import type { SeasonRecord, Seasons } from './engine/season'
@@ -83,6 +83,11 @@ export function loadTeams(): Team[] {
         pl.club = r.club
       }
     }
+  }
+  // Deck changes reach saved teams too, unless the coach changed that card's copies.
+  for (const u of DECK_UPDATES) {
+    const c = saved.find((t) => t.id === u.teamId)?.cards.find((x) => x.id === u.cardId)
+    if (c && c.copies === u.from) c.copies = u.to
   }
   for (const u of LINEUP_UPDATES) {
     const team = saved.find((t) => t.id === u.teamId)

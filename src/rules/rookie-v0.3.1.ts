@@ -4,8 +4,13 @@
 
 import type { Card, Player, RatingKey, RulesBook, Settings, Team } from './types'
 
-/** Hands (the app tracks these only for a computer coach): 3 cards to start, both coaches draw 1 at every new drive. */
-export const HAND = { start: 3, perDrive: 1 }
+/**
+ * Hands (the app tracks these only for a computer coach): 3 cards to start.
+ * Refill and Earn (settings.handRule 'refill', the default since Dec 23 2026): at every new drive both coaches draw
+ * up to `refillTo`; the offense draws `earn` after a first down or touchdown; the defense draws `earn` after a sack,
+ * turnover or 4th-down stop. The old rule ('classic'): both coaches draw `perDrive` at every new drive, nothing earned.
+ */
+export const HAND = { start: 3, perDrive: 1, refillTo: 4, earn: 1 }
 
 export const settings: Settings = {
   matchupBonus: 3, // was +2 until Dec 22 2026; older saved games keep their own
@@ -37,6 +42,8 @@ export const settings: Settings = {
   momentumFourthDown: 1,
   momentumTurnover: 2,
   doublesWinBy: 2,
+
+  handRule: 'refill', // Refill and Earn since Dec 23 2026; games saved before keep the old rule (no handRule = 'classic')
 }
 
 const p = (
@@ -78,22 +85,22 @@ export const thunderHawks: Team = {
   ],
   cards: [
     card('quick-slant', 'Quick Slant', 2, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
-    card('hot-route', 'Hot Route', 1, 'offense', ['SHORT'], 0, '+2 if the defense called BLITZ',
+    card('hot-route', 'Hot Route', 2, 'offense', ['SHORT'], 0, '+2 if the defense called BLITZ',
       { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
-    card('draw-play', 'Draw Play', 1, 'offense', ['RUN'], 0, '+2 if the defense called BLITZ',
+    card('draw-play', 'Draw Play', 2, 'offense', ['RUN'], 0, '+2 if the defense called BLITZ',
       { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
-    card('go-route', 'Go Route', 1, 'offense', ['DEEP'], 1, '+2', { kind: 'flat', bonus: 2 }),
+    card('go-route', 'Go Route', 2, 'offense', ['DEEP'], 1, '+2', { kind: 'flat', bonus: 2 }),
     card('play-action', 'Play Action', 1, 'offense', ['SHORT', 'DEEP'], 1, '+3 if the defense called RUN STOP',
       { kind: 'ifOpponentCall', call: 'RUN STOP', bonus: 3 }),
     card('wr-reverse', 'WR Reverse', 1, 'offense', ['RUN'], 1, "A WR carries the ball. Add the WR's YAC. RUN STOP gets no matchup bonus.",
       { kind: 'wrReverse', noMatchupFor: 'RUN STOP' }),
-    card('cover-2', 'Cover 2', 2, 'defense', ['COVER'], 0, '+1', { kind: 'flat', bonus: 1 }),
-    card('gap-control', 'Gap Control', 1, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
-    card('qb-spy', 'QB Spy', 1, 'defense', ['RUN STOP'], 1, "+1; +3 instead if the offense's ball carrier is the QB",
+    card('cover-2', 'Cover 2', 3, 'defense', ['COVER'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('gap-control', 'Gap Control', 2, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('qb-spy', 'QB Spy', 2, 'defense', ['RUN STOP'], 1, "+1; +3 instead if the offense's ball carrier is the QB",
       { kind: 'qbSpy', bonus: 1, qbBonus: 3 }),
     card('press-man', 'Press Man', 1, 'defense', ['COVER'], 1, '+1; +2 instead if your picked Player has COVER +2 or more',
       { kind: 'pressMan', bonus: 1, strongBonus: 2, strongCover: 2 }),
-    card('fire-zone', 'Fire Zone', 1, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
+    card('fire-zone', 'Fire Zone', 2, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
       { kind: 'cancelOffenseMatchup', offenseCall: 'SHORT' }),
   ],
 }
@@ -127,21 +134,21 @@ export const cyclones: Team = {
       { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
     card('qb-power', 'QB Power', 1, 'offense', ['RUN'], 1, '+2; only works if the ball carrier is the QB',
       { kind: 'qbPower', bonus: 2 }),
-    card('lead-block', 'Lead Block', 1, 'offense', ['RUN'], 0, "Add your TE's BLOCK rating", { kind: 'leadBlock' }),
+    card('lead-block', 'Lead Block', 2, 'offense', ['RUN'], 0, "Add your TE's BLOCK rating", { kind: 'leadBlock' }),
     card('bootleg', 'Bootleg', 1, 'offense', ['SHORT'], 1, '+3 if the defense called RUN STOP',
       { kind: 'ifOpponentCall', call: 'RUN STOP', bonus: 3 }),
-    card('check-down', 'Check-Down', 1, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
-    card('rb-screen', 'RB Screen', 1, 'offense', ['SHORT'], 1, 'Your RB is the target. Use his RUN number. +2 if the defense called RUN STOP.',
+    card('check-down', 'Check-Down', 2, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('rb-screen', 'RB Screen', 2, 'offense', ['SHORT'], 1, 'Your RB is the target. Use his RUN number. +2 if the defense called RUN STOP.',
       { kind: 'rbScreen', call: 'RUN STOP', bonus: 2 }),
     card('avalanche-blitz', 'Avalanche Blitz', 2, 'defense', ['BLITZ'], 0,
       '+1; if you win by 4 or more, the offense loses 1 Momentum',
       { kind: 'avalanche', bonus: 1, winBy: 4, drain: 1 }),
-    card('stunt', 'Stunt', 1, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
+    card('stunt', 'Stunt', 2, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
       { kind: 'cancelOffenseMatchup', offenseCall: 'SHORT' }),
-    card('safety-over-top', 'Safety Over the Top', 1, 'defense', ['COVER'], 1,
+    card('safety-over-top', 'Safety Over the Top', 2, 'defense', ['COVER'], 1,
       '+1 if the offense called DEEP; if you win the play, draw a card',
       { kind: 'safetyOverTop', bonus: 1 }),
-    card('gap-control', 'Gap Control', 1, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('gap-control', 'Gap Control', 3, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
   ],
 }
 
@@ -169,23 +176,23 @@ export const nightOwls: Team = {
   ],
   cards: [
     card('jump-ball', 'Jump Ball', 1, 'offense', ['DEEP'], 1, 'Your TE must be the target. Add your TE\'s CONTEST number.', { kind: 'jumpBall' }),
-    card('quick-slant', 'Quick Slant', 1, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
-    card('screen-pass', 'Screen Pass', 1, 'offense', ['SHORT'], 0, '+2 if the defense called BLITZ',
+    card('quick-slant', 'Quick Slant', 2, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('screen-pass', 'Screen Pass', 2, 'offense', ['SHORT'], 0, '+2 if the defense called BLITZ',
       { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
-    card('inside-zone', 'Inside Zone', 1, 'offense', ['RUN'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('inside-zone', 'Inside Zone', 2, 'offense', ['RUN'], 0, '+1', { kind: 'flat', bonus: 1 }),
     card('draw-play', 'Draw Play', 1, 'offense', ['RUN'], 0, '+2 if the defense called BLITZ',
       { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
     card('play-action', 'Play Action', 1, 'offense', ['SHORT', 'DEEP'], 1, '+3 if the defense called RUN STOP',
       { kind: 'ifOpponentCall', call: 'RUN STOP', bonus: 3 }),
     card('wr-reverse', 'WR Reverse', 1, 'offense', ['RUN'], 1, "A WR carries the ball. Add the WR's YAC. RUN STOP gets no matchup bonus.",
       { kind: 'wrReverse', noMatchupFor: 'RUN STOP' }),
-    card('cover-2', 'Cover 2', 1, 'defense', ['COVER'], 0, '+1', { kind: 'flat', bonus: 1 }),
-    card('bracket-coverage', 'Bracket Coverage', 1, 'defense', ['COVER'], 1, '+2 if the offense called DEEP',
+    card('cover-2', 'Cover 2', 2, 'defense', ['COVER'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('bracket-coverage', 'Bracket Coverage', 2, 'defense', ['COVER'], 1, '+2 if the offense called DEEP',
       { kind: 'ifOpponentCall', call: 'DEEP', bonus: 2 }),
-    card('gap-control', 'Gap Control', 1, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('gap-control', 'Gap Control', 2, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
     card('qb-spy', 'QB Spy', 1, 'defense', ['RUN STOP'], 1, "+1; +3 instead if the offense's ball carrier is the QB",
       { kind: 'qbSpy', bonus: 1, qbBonus: 3 }),
-    card('zone-blitz', 'Zone Blitz', 1, 'defense', ['BLITZ'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('zone-blitz', 'Zone Blitz', 2, 'defense', ['BLITZ'], 0, '+1', { kind: 'flat', bonus: 1 }),
     card('stunt', 'Stunt', 1, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
       { kind: 'cancelOffenseMatchup', offenseCall: 'SHORT' }),
   ],
@@ -216,24 +223,24 @@ export const ironclads: Team = {
     p('iron-bs', 'S', 'Mack Ferris', 'Bighorns', 2, { COVER: 2, BALL: 1 }, true),
   ],
   cards: [
-    card('inside-zone', 'Inside Zone', 1, 'offense', ['RUN'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('inside-zone', 'Inside Zone', 2, 'offense', ['RUN'], 0, '+1', { kind: 'flat', bonus: 1 }),
     card('lead-block', 'Lead Block', 1, 'offense', ['RUN'], 0, "Add your TE's BLOCK rating", { kind: 'leadBlock' }),
     card('counter', 'Counter', 1, 'offense', ['RUN'], 1, '+2 if the defense called BLITZ',
       { kind: 'ifOpponentCall', call: 'BLITZ', bonus: 2 }),
-    card('quick-slant', 'Quick Slant', 1, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
-    card('check-down', 'Check-Down', 1, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('quick-slant', 'Quick Slant', 2, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('check-down', 'Check-Down', 2, 'offense', ['SHORT'], 0, '+1', { kind: 'flat', bonus: 1 }),
     card('play-action', 'Play Action', 1, 'offense', ['SHORT', 'DEEP'], 1, '+3 if the defense called RUN STOP',
       { kind: 'ifOpponentCall', call: 'RUN STOP', bonus: 3 }),
-    card('gap-control', 'Gap Control', 1, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('gap-control', 'Gap Control', 2, 'defense', ['RUN STOP'], 0, '+1', { kind: 'flat', bonus: 1 }),
     card('qb-spy', 'QB Spy', 1, 'defense', ['RUN STOP'], 1, "+1; +3 instead if the offense's ball carrier is the QB",
       { kind: 'qbSpy', bonus: 1, qbBonus: 3 }),
-    card('cover-2', 'Cover 2', 1, 'defense', ['COVER'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('cover-2', 'Cover 2', 2, 'defense', ['COVER'], 0, '+1', { kind: 'flat', bonus: 1 }),
     card('press-man', 'Press Man', 1, 'defense', ['COVER'], 1, '+1; +2 instead if your picked Player has COVER +2 or more',
       { kind: 'pressMan', bonus: 1, strongBonus: 2, strongCover: 2 }),
-    card('zone-blitz', 'Zone Blitz', 1, 'defense', ['BLITZ'], 0, '+1', { kind: 'flat', bonus: 1 }),
+    card('zone-blitz', 'Zone Blitz', 2, 'defense', ['BLITZ'], 0, '+1', { kind: 'flat', bonus: 1 }),
     card('stunt', 'Stunt', 1, 'defense', ['BLITZ'], 1, "If the offense called SHORT, it doesn't get its matchup bonus",
       { kind: 'cancelOffenseMatchup', offenseCall: 'SHORT' }),
-    card('strip-sack', 'Strip Sack', 1, 'defense', ['BLITZ'], 1, "If this play is a sack, the ball comes loose: it's your ball.",
+    card('strip-sack', 'Strip Sack', 2, 'defense', ['BLITZ'], 1, "If this play is a sack, the ball comes loose: it's your ball.",
       { kind: 'stripSack' }),
   ],
 }
@@ -309,6 +316,40 @@ export const STAR_UPDATES: { teamId: string; playerId: string; from: number; to:
   { teamId: 'ironclads', playerId: 'iron-k', from: 3, to: 1 },
   { teamId: 'ironclads', playerId: 'iron-lb', from: 3, to: 2 },
   { teamId: 'ironclads', playerId: 'iron-s', from: 3, to: 2 },
+]
+
+/**
+ * Refill and Earn (Dec 23 2026): every Rookie deck grows from 13 to 20 cards. A team saved from Settings gets the
+ * new copies too, as long as that card's copies were still the old number. Saved games keep the deck they started with.
+ */
+export const DECK_UPDATES: { teamId: string; cardId: string; from: number; to: number }[] = [
+  { teamId: 'hawks', cardId: 'hot-route', from: 1, to: 2 },
+  { teamId: 'hawks', cardId: 'draw-play', from: 1, to: 2 },
+  { teamId: 'hawks', cardId: 'go-route', from: 1, to: 2 },
+  { teamId: 'hawks', cardId: 'gap-control', from: 1, to: 2 },
+  { teamId: 'hawks', cardId: 'qb-spy', from: 1, to: 2 },
+  { teamId: 'hawks', cardId: 'fire-zone', from: 1, to: 2 },
+  { teamId: 'hawks', cardId: 'cover-2', from: 2, to: 3 },
+  { teamId: 'cyclones', cardId: 'check-down', from: 1, to: 2 },
+  { teamId: 'cyclones', cardId: 'rb-screen', from: 1, to: 2 },
+  { teamId: 'cyclones', cardId: 'lead-block', from: 1, to: 2 },
+  { teamId: 'cyclones', cardId: 'gap-control', from: 1, to: 3 },
+  { teamId: 'cyclones', cardId: 'safety-over-top', from: 1, to: 2 },
+  { teamId: 'cyclones', cardId: 'stunt', from: 1, to: 2 },
+  { teamId: 'owls', cardId: 'quick-slant', from: 1, to: 2 },
+  { teamId: 'owls', cardId: 'inside-zone', from: 1, to: 2 },
+  { teamId: 'owls', cardId: 'screen-pass', from: 1, to: 2 },
+  { teamId: 'owls', cardId: 'cover-2', from: 1, to: 2 },
+  { teamId: 'owls', cardId: 'gap-control', from: 1, to: 2 },
+  { teamId: 'owls', cardId: 'zone-blitz', from: 1, to: 2 },
+  { teamId: 'owls', cardId: 'bracket-coverage', from: 1, to: 2 },
+  { teamId: 'ironclads', cardId: 'inside-zone', from: 1, to: 2 },
+  { teamId: 'ironclads', cardId: 'quick-slant', from: 1, to: 2 },
+  { teamId: 'ironclads', cardId: 'check-down', from: 1, to: 2 },
+  { teamId: 'ironclads', cardId: 'gap-control', from: 1, to: 2 },
+  { teamId: 'ironclads', cardId: 'cover-2', from: 1, to: 2 },
+  { teamId: 'ironclads', cardId: 'zone-blitz', from: 1, to: 2 },
+  { teamId: 'ironclads', cardId: 'strip-sack', from: 1, to: 2 },
 ]
 
 export const LINEUP_UPDATES: { teamId: string; bench: Record<string, boolean> }[] = [

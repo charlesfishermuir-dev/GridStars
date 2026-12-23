@@ -1,3 +1,4 @@
+import { cardEarns } from '../engine/hands'
 import { ballSpotLabel, downLabel } from '../engine/game'
 import type { GameSetup, GameState } from '../engine/types'
 import { signed } from './common'
@@ -46,6 +47,8 @@ export function ResultView({ setup, state, onNext, onUndo }: {
   const bad = r.turnover || r.result === 'sack' || r.safety || r.turnoverOnDowns
   const tone = good ? 'good' : bad ? 'bad' : ''
   const big = bigMoment(r)
+  // Refill and Earn: a coach who earned a draw on this play (paper games too: it reminds them to draw)
+  const earns = cardEarns(setup, r)
   const sound = big?.sound
   // Each time this screen opens for a play: one banner or toast, one whistle (even if it redraws).
   const [show, setShow] = useState(true)
@@ -62,6 +65,9 @@ export function ResultView({ setup, state, onNext, onUndo }: {
         <Banner text={big.text} sub={big.sub} color={setup.teams[big.side].color} confetti={big.confetti} onDone={() => setShow(false)} />
       )}
       {show && !big && <Toast color={setup.teams[r.offense].color}>{toastText(r)}</Toast>}
+      {earns.map((side) => (
+        <Toast key={side} className="toast-card" color={setup.teams[side].color}>+1 card: {setup.teams[side].short}</Toast>
+      ))}
       <div className="headline" style={big ? { color: tc(setup.teams[big.side].color) } : undefined}>{r.headline}</div>
       {r.detail && <div className="detail">{r.detail}</div>}
 

@@ -26,10 +26,10 @@ const input = (p: Partial<PlayInput>): PlayInput => ({
 const deckSize = (t: Team) => t.cards.reduce((n, c) => n + c.copies, 0)
 
 describe('deck sizes', () => {
-  it('Hawks 13, Cyclones 13, Night Owls 13', () => {
-    expect(deckSize(thunderHawks)).toBe(13)
-    expect(deckSize(cyclones)).toBe(13)
-    expect(deckSize(nightOwls)).toBe(13)
+  it('Hawks 20, Cyclones 20, Night Owls 20', () => {
+    expect(deckSize(thunderHawks)).toBe(20)
+    expect(deckSize(cyclones)).toBe(20)
+    expect(deckSize(nightOwls)).toBe(20)
     expect(thunderHawks.cards.filter((c) => c.name === 'WR Reverse')).toHaveLength(1)
     expect(nightOwls.cards.filter((c) => c.name === 'WR Reverse')).toHaveLength(1)
     expect(cyclones.cards.filter((c) => c.name === 'RB Screen')).toHaveLength(1)

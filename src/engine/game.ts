@@ -1,7 +1,7 @@
 // The GridStars play-resolution engine. Pure functions: (setup, state, action) -> new state.
 // A game is stored as its setup plus a list of actions, and rebuilt with `replay`. Undo = drop the last action.
 
-import { rookie } from '../rules/rookie-v0.3.1'
+import { HAND, rookie } from '../rules/rookie-v0.3.1'
 import type { Card, DefenseCall, OffenseCall, Outcome, Player, RatingKey, Settings, Team } from '../rules/types'
 import { anchorFor, findPlayer, isEligible, kickerFor, pickerList, ratingFor, starters, startingTE } from './lineup'
 import { playCall } from './callline'
@@ -78,7 +78,9 @@ function startDrive(setup: GameSetup, state: GameState, team: Side, spot: number
     changeMomentum(state, st, team, st.rallyBonus, 'Rally')
     state.notices.push(`Rally! ${setup.teams[team].short} gets +${st.rallyBonus} extra Momentum.`)
   }
-  state.notices.push('New drive: both coaches draw 1 card.')
+  state.notices.push(st.handRule === 'refill'
+    ? `New drive: both coaches draw up to ${HAND.refillTo} cards.`
+    : `New drive: both coaches draw ${HAND.perDrive} card.`)
 
   state.drivesStarted[team] += 1
   state.possession = team
