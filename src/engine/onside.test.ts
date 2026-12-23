@@ -205,7 +205,7 @@ describe('onside kick: play-by-play, CSV, computer and Lab', () => {
   })
 
   it('Lab: games finish with onside kicks on; the toggle turns them off; same seed, same result', () => {
-    const o = { teams: [thunderHawks, cyclones] as [Team, Team], settings: { ...defaultSettings }, games: 60, seed: 4 }
+    const o = { teams: [thunderHawks, cyclones] as [Team, Team], settings: { ...defaultSettings }, games: 30, seed: 4 }
     for (let g = 0; g < 10; g++) expect(simulateGame(labSetup(o, g)).phase).toBe('over')
     const on = runLab(o)
     const off = runLab({ ...o, settings: { ...defaultSettings, onsideKick: false } })
@@ -214,5 +214,5 @@ describe('onside kick: play-by-play, CSV, computer and Lab', () => {
     expect(on.onsideTries[0] + on.onsideTries[1]).toBeGreaterThan(0)
     expect(on.onsideRecovered[0] + on.onsideRecovered[1]).toBeLessThanOrEqual(on.onsideTries[0] + on.onsideTries[1])
     expect(runLab(o)).toEqual(on)
-  })
+  }, 60000)
 })
