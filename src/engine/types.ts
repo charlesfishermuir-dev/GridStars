@@ -50,6 +50,8 @@ export type Action =
   | { type: 'play'; input: PlayInput; at?: number }
   | { type: 'punt'; at?: number }
   | { type: 'fieldGoal'; die: number; at?: number }
+  /** the kickoff after a touchdown, when the scoring team could try an onside kick (die only for an onside try) */
+  | { type: 'kickoff'; onside: boolean; die?: number; at?: number }
 
 export interface CardUse {
   cardId: string
@@ -81,7 +83,7 @@ export interface MomentumChange {
   wasted: number
 }
 
-export type PlayKind = 'play' | 'punt' | 'fieldGoal'
+export type PlayKind = 'play' | 'punt' | 'fieldGoal' | 'kickoff'
 
 export interface PlayRecord {
   index: number
@@ -118,6 +120,7 @@ export interface PlayRecord {
   result:
     | 'gain' | 'incomplete' | 'sack' | 'fumble' | 'interception'
     | 'punt' | 'touchback' | 'fgGood' | 'fgMiss'
+    | 'kickoff' | 'onsideGood' | 'onsideMiss'
   yards: number
   bigPlay: boolean
   touchdown: boolean
@@ -156,6 +159,8 @@ export interface DriveRecord {
   result: DriveResult
   /** index into the play log of this drive's first play */
   firstPlay: number
+  /** an extra drive from a recovered onside kick: doesn't count against the team's drives */
+  extra?: boolean
 }
 
 export interface ShootoutState {
@@ -182,6 +187,10 @@ export interface GameState {
   endReason: 'drives' | 'early' | 'shootout' | null
   /** shown on the scoreboard, e.g. "Both coaches draw a card." */
   notices: string[]
+  /** a team that just scored a touchdown and may try an onside kick: the next action must be its kickoff */
+  onside: { team: Side } | null
+  /** each team may try one onside kick per game */
+  onsideUsed: [boolean, boolean]
 }
 
 // ---------- Saved games ----------

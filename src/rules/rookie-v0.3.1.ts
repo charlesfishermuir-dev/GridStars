@@ -44,7 +44,16 @@ export const settings: Settings = {
   doublesWinBy: 2,
 
   handRule: 'refill', // Refill and Earn since Dec 23 2026; games saved before keep the old rule (no handRule = 'classic')
+  onsideKick: true, // since Dec 23 2026; games saved before have no onside kicks
 }
+
+/**
+ * Onside kick (settings.onsideKick): right after a touchdown, a team that's still behind may try one, once per game.
+ * Roll one die: `need` or more and the kicking team gets the ball at `recoverSpot` (own yard line) with an extra drive
+ * that doesn't count against its drives. Otherwise the other team starts its normal drive at `missSpot`
+ * (its own 55 = the kicking team's 45).
+ */
+export const ONSIDE = { need: 6, recoverSpot: 50, missSpot: 55 }
 
 const p = (
   id: string, slot: Player['slot'], name: string, club: string, stars: number,

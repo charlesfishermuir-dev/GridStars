@@ -4,7 +4,7 @@ import type { GameSetup, GameState } from '../engine/types'
 import { signed } from './common'
 import { useEffect, useRef, useState } from 'react'
 import type { PlayRecord } from '../engine/types'
-import { Banner, Toast, tc } from './fx'
+import { Banner, Die3D, Toast, tc } from './fx'
 import { sfx } from './sound'
 
 type Big = { text: string; sub?: string; side: 0 | 1; confetti?: boolean; sound?: 'cheer' | 'ohhh' }
@@ -13,10 +13,11 @@ type Big = { text: string; sub?: string; side: 0 | 1; confetti?: boolean; sound?
 function bigMoment(r: PlayRecord): Big | null {
   const big = bigMomentText(r)
   // The play-by-play call goes under the big word; an older record keeps its old line.
-  return big && r.call ? { ...big, sub: r.call } : big
+  return big && r.call && r.kind !== 'kickoff' ? { ...big, sub: r.call } : big
 }
 
 function bigMomentText(r: PlayRecord): Big | null {
+  if (r.result === 'onsideGood') return { text: 'ONSIDE KICK!', sub: 'Recovered! Extra drive!', side: r.offense, confetti: true, sound: 'cheer' }
   if (r.touchdown) return { text: 'TOUCHDOWN!', sub: r.bigPlay ? 'BIG PLAY!' : undefined, side: r.points?.team ?? r.offense, confetti: true, sound: 'cheer' }
   if (r.safety) return { text: 'SAFETY!', side: r.defense, sound: 'ohhh' }
   if (r.result === 'interception') return { text: 'INTERCEPTION!', side: r.defense, sound: 'ohhh' }
@@ -31,6 +32,7 @@ function bigMomentText(r: PlayRecord): Big | null {
 
 function toastText(r: PlayRecord): string {
   if (r.call) return r.call
+  if (r.kind === 'kickoff') return r.headline
   if (r.kind === 'punt' || r.result === 'punt' || r.result === 'touchback') return r.result === 'touchback' ? 'Punt: touchback' : 'Punt'
   if (r.result === 'incomplete') return 'Incomplete'
   const y = `${signed(r.yards)} yard${Math.abs(r.yards) === 1 ? '' : 's'}`
@@ -76,6 +78,12 @@ export function ResultView({ setup, state, onNext, onUndo }: {
           <div>{setup.teams[r.offense].short} {r.offenseParts.call} <b>{r.offenseParts.total}</b> vs {setup.teams[r.defense].short} {r.defenseParts.call} <b>{r.defenseParts.total}</b> → margin {r.margin! > 0 ? '+' : ''}{r.margin}{r.doubles ? ' · doubles!' : ''}</div>
           {r.offenseCard && <div>{r.offenseCard.name}: {r.offenseCard.note}</div>}
           {r.defenseCard && <div>{r.defenseCard.name}: {r.defenseCard.note}</div>}
+        </section>
+      )}
+      {r.kind === 'kickoff' && r.kickDie !== undefined && (
+        <section className="card small onside-roll">
+          <Die3D value={r.kickDie} color={setup.teams[r.offense].color} size={56} />
+          <div><b>Need a {r.kickNeed}!</b> Rolled {r.kickDie}: {r.result === 'onsideGood' ? 'recovered!' : 'no good.'}</div>
         </section>
       )}
       {r.kind === 'fieldGoal' && (

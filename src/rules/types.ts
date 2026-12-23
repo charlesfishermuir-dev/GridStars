@@ -127,6 +127,8 @@ export interface Settings {
   doublesWinBy: number
   /** how coaches get cards: 'refill' = Refill and Earn; 'classic' (or missing, in older saved games) = draw 1 each drive */
   handRule?: 'refill' | 'classic'
+  /** onside kicks after a touchdown by a team still behind (missing in older saved games = off) */
+  onsideKick?: boolean
 }
 
 export interface RulesBook {

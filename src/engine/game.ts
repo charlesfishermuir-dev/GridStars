@@ -1,7 +1,7 @@
 // The GridStars play-resolution engine. Pure functions: (setup, state, action) -> new state.
 // A game is stored as its setup plus a list of actions, and rebuilt with `replay`. Undo = drop the last action.
 
-import { HAND, rookie } from '../rules/rookie-v0.3.1'
+import { HAND, ONSIDE, rookie } from '../rules/rookie-v0.3.1'
 import type { Card, DefenseCall, OffenseCall, Outcome, Player, RatingKey, Settings, Team } from '../rules/types'
 import { anchorFor, findPlayer, isEligible, kickerFor, pickerList, ratingFor, starters, startingTE } from './lineup'
 import { playCall } from './callline'
@@ -56,17 +56,19 @@ function setShootoutSnap(setup: GameSetup, state: GameState, team: Side): void {
  * Starts `team`'s next drive at `spot` (own yard line), or ends the game if no drive is left
  * (or the early-end rule applies).
  */
-function startDrive(setup: GameSetup, state: GameState, team: Side, spot: number): void {
+function startDrive(setup: GameSetup, state: GameState, team: Side, spot: number, extra = false): void {
   const st = setup.settings
   const totalDrives = st.drivesPerTeam * 2
   const started = state.drivesStarted[0] + state.drivesStarted[1]
 
-  if (started >= totalDrives || state.drivesStarted[team] >= st.drivesPerTeam) {
+  // An extra drive (recovered onside kick) always happens and doesn't count, so it skips the end checks.
+  if (!extra && (started >= totalDrives || state.drivesStarted[team] >= st.drivesPerTeam)) {
     endGame(setup, state, 'drives')
     return
   }
   // Early end: the team about to start the game's final drive is already ahead.
-  if (started === totalDrives - 1 && state.score[team] > state.score[other(team)]) {
+  // (A team that just scored and may still try an onside kick never gets here: the game waits for its kickoff.)
+  if (!extra && started === totalDrives - 1 && state.score[team] > state.score[other(team)]) {
     endGame(setup, state, 'early')
     return
   }
@@ -82,7 +84,7 @@ function startDrive(setup: GameSetup, state: GameState, team: Side, spot: number
     ? `New drive: both coaches draw up to ${HAND.refillTo} cards.`
     : `New drive: both coaches draw ${HAND.perDrive} card.`)
 
-  state.drivesStarted[team] += 1
+  if (!extra) state.drivesStarted[team] += 1
   state.possession = team
   state.ballOn = spot
   state.down = 1
@@ -96,7 +98,24 @@ function startDrive(setup: GameSetup, state: GameState, team: Side, spot: number
     yards: 0,
     result: 'In progress',
     firstPlay: state.log.length,
+    ...(extra ? { extra: true } : {}),
   })
+}
+
+/** The Onside kick rule is on, the team is still behind after its touchdown, and it hasn't tried one yet. */
+export const onsideAvailable = (setup: GameSetup, state: GameState, team: Side): boolean =>
+  !!setup.settings.onsideKick && state.phase === 'regular' && !state.onsideUsed[team] &&
+  state.score[team] < state.score[other(team)]
+
+/** After a touchdown: kick off to the other team, or wait for the scoring team's onside choice. */
+function kickoffAfterTouchdown(setup: GameSetup, state: GameState, scorer: Side): void {
+  if (onsideAvailable(setup, state, scorer)) {
+    state.onside = { team: scorer }
+    state.possession = scorer
+    state.notices.push(`${setup.teams[scorer].short} still trail: onside kick?`)
+    return
+  }
+  startDrive(setup, state, other(scorer), setup.settings.startSpot)
 }
 
 export function initialState(setup: GameSetup): GameState {
@@ -118,6 +137,8 @@ export function initialState(setup: GameSetup): GameState {
     winner: null,
     endReason: null,
     notices: [],
+    onside: null,
+    onsideUsed: [false, false],
   }
   startDrive(setup, state, receiver, setup.settings.startSpot)
   return state
@@ -352,8 +373,9 @@ function countPlay(state: GameState, yards: number): void {
   }
 }
 
-function assertPlayable(state: GameState): void {
+function assertPlayable(state: GameState, kickoff = false): void {
   if (state.phase === 'over') throw new Error('The game is over')
+  if (!kickoff && state.onside) throw new Error('Kick off first: onside kick or a normal kickoff')
 }
 
 const yardsWord = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} yard${Math.abs(n) === 1 ? '' : 's'}`
@@ -583,7 +605,7 @@ function moveBall(setup: GameSetup, state: GameState, rec: PlayRecord, isTurnove
     }
     finishDrive(state, 'Touchdown')
     rec.detail = `${setup.teams[off].short} +${st.touchdownPoints}`
-    startDrive(setup, state, def, st.startSpot)
+    kickoffAfterTouchdown(setup, state, off)
     return
   }
   if (newSpot <= 0) {
@@ -707,12 +729,59 @@ export function resolveFieldGoal(setup: GameSetup, prev: GameState, die: number)
   return { state, record: rec }
 }
 
+/**
+ * The kickoff after a touchdown when an onside kick was possible. A normal kickoff gives the other team its drive
+ * from the usual spot. An onside try rolls one die: a 6 (ONSIDE.need) keeps the ball at the 50 with an extra drive;
+ * 1-5 gives the other team its normal drive at the kicking team's 45.
+ */
+export function resolveKickoff(setup: GameSetup, prev: GameState, onside: boolean, die?: number): { state: GameState; record: PlayRecord } {
+  assertPlayable(prev, true)
+  const pending = prev.onside
+  if (!pending) throw new Error('No kickoff choice right now')
+  const state = clone(prev)
+  state.notices = []
+  state.onside = null
+  state.possession = pending.team
+  const kicker = pending.team
+  const receiver = other(kicker)
+  const rec = baseRecord(state, 'kickoff')
+  const K = setup.teams[kicker]
+  const R = setup.teams[receiver]
+  if (!onside) {
+    rec.result = 'kickoff'
+    rec.headline = 'Kickoff!'
+    startDrive(setup, state, receiver, setup.settings.startSpot)
+    if (state.phase === 'regular') rec.detail = `${R.short} ball at their ${setup.settings.startSpot}.`
+  } else {
+    if (die === undefined || !Number.isInteger(die) || die < 1 || die > 6) throw new Error(`Bad die: ${die}`)
+    state.onsideUsed[kicker] = true
+    Object.assign(rec, { kickDie: die, kickTotal: die, kickNeed: ONSIDE.need })
+    if (die >= ONSIDE.need) {
+      rec.result = 'onsideGood'
+      rec.headline = `ONSIDE KICK… RECOVERED by the ${K.name}!`
+      startDrive(setup, state, kicker, ONSIDE.recoverSpot, true)
+      rec.detail = `${K.short} ball at the 50: an extra drive!`
+    } else {
+      rec.result = 'onsideMiss'
+      rec.headline = `ONSIDE KICK… the ${R.name} recover it.`
+      startDrive(setup, state, receiver, ONSIDE.missSpot)
+      if (state.phase === 'regular') rec.detail = `${R.short} ball at the ${K.short} ${100 - ONSIDE.missSpot}.`
+    }
+  }
+  setCall(setup, rec)
+  rec.momentumAfter = [...state.momentum] as [number, number]
+  rec.scoreAfter = [...state.score] as [number, number]
+  state.log.push(rec)
+  return { state, record: rec }
+}
+
 // ---------- Actions ----------
 
 export function applyAction(setup: GameSetup, state: GameState, action: Action): GameState {
   let res
   if (action.type === 'play') res = resolvePlay(setup, state, action.input)
   else if (action.type === 'punt') res = resolvePunt(setup, state)
+  else if (action.type === 'kickoff') res = resolveKickoff(setup, state, action.onside, action.die)
   else res = resolveFieldGoal(setup, state, action.die)
   if (action.at !== undefined) res.record.at = action.at
   return res.state

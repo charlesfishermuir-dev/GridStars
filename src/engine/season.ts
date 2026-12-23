@@ -178,6 +178,7 @@ export function seasonStats(games: SavedGame[]): SeasonStats {
     for (const r of regular(s)) {
       const off = sides[r.offense]
       const def = sides[r.defense]
+      if (r.kind === 'kickoff') continue
       if (r.kind === 'punt') {
         off.punts += 1
         def.puntsForced += 1

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { labCsv, runLabAsync, type LabResult } from '../engine/lab'
+import { labCompareCsv, labCsv, runLabAsync, type LabResult } from '../engine/lab'
 import { loadSettings, loadTeams } from '../store'
 import { TopBar, download } from './common'
 
@@ -19,16 +19,25 @@ export function LabScreen({ onBack }: { onBack: () => void }) {
   const [seed, setSeed] = useState(1)
   const [done, setDone] = useState<number | null>(null)
   const [result, setResult] = useState<LabResult | null>(null)
+  // Onside kicks: on, off, or both (same seed) to compare win rates
+  const [onside, setOnside] = useState<'on' | 'off' | 'compare'>(settings.onsideKick ? 'on' : 'off')
+  const [without, setWithout] = useState<LabResult | null>(null)
   const running = done !== null && result === null
 
   const ta = teams.find((t) => t.id === teamA)!
   const tb = teams.find((t) => t.id === teamB)!
   const n = Math.max(1, Math.min(1000, Math.round(games) || 1))
 
+  const total = onside === 'compare' ? n * 2 : n
   const run = async () => {
     setResult(null)
+    setWithout(null)
     setDone(0)
-    const r = await runLabAsync({ teams: [ta, tb], settings, games: n, seed }, setDone)
+    const r = await runLabAsync({ teams: [ta, tb], settings: { ...settings, onsideKick: onside !== 'off' }, games: n, seed }, setDone)
+    if (onside === 'compare') {
+      const off = await runLabAsync({ teams: [ta, tb], settings: { ...settings, onsideKick: false }, games: n, seed }, (d) => setDone(n + d))
+      setWithout(off)
+    }
     setResult(r)
   }
 
@@ -39,7 +48,8 @@ export function LabScreen({ onBack }: { onBack: () => void }) {
       <section className="card">
         <p className="muted">
           Computer vs computer, both on Normal, with your current Settings: matchup bonus +{settings.matchupBonus},
-          {' '}{settings.drivesPerTeam} drives each, Momentum cap {settings.momentumCap}, +{settings.momentumPerDrive} per drive.
+          {' '}{settings.drivesPerTeam} drives each, Momentum cap {settings.momentumCap}, +{settings.momentumPerDrive} per drive,
+          {' '}{settings.handRule === 'refill' ? 'Refill and Earn cards' : 'draw 1 card per drive'}.
           Same seed = same results.
         </p>
         <div className="row">
@@ -64,17 +74,46 @@ export function LabScreen({ onBack }: { onBack: () => void }) {
               onChange={(e) => setSeed(Math.floor(Number(e.target.value)) || 0)} />
           </label>
         </div>
+        <label>Onside kicks
+          <select value={onside} disabled={running} onChange={(e) => setOnside(e.target.value as 'on' | 'off' | 'compare')}>
+            <option value="on">On</option>
+            <option value="off">Off</option>
+            <option value="compare">Compare: on vs off (same seed)</option>
+          </select>
+        </label>
         {teamA === teamB && <p className="warn">Pick two different teams.</p>}
         <button className="big primary" disabled={running || teamA === teamB} onClick={run}>
-          {running ? `Running… ${done} of ${n}` : `Run ${n} game${n === 1 ? '' : 's'}`}
+          {running ? `Running… ${done} of ${total}` : `Run ${total} game${total === 1 ? '' : 's'}`}
         </button>
-        {running && <div className="progressbar"><span style={{ width: `${((done ?? 0) / n) * 100}%` }} /></div>}
+        {running && <div className="progressbar"><span style={{ width: `${((done ?? 0) / total) * 100}%` }} /></div>}
       </section>
+
+      {result && without && (
+        <section className="card">
+          <h2>Onside kicks: on vs off</h2>
+          <p className="muted">Same teams, same seed, {result.games} games each.</p>
+          <table className="lab-table">
+            <thead><tr><th /><th>On</th><th>Off</th></tr></thead>
+            <tbody>
+              <tr><td>{result.teams[0]} win %</td><td>{result.winPct[0]}%</td><td>{without.winPct[0]}%</td></tr>
+              <tr><td>{result.teams[1]} win %</td><td>{result.winPct[1]}%</td><td>{without.winPct[1]}%</td></tr>
+              <tr><td>Average score</td><td>{result.avgScore[0]}–{result.avgScore[1]}</td><td>{without.avgScore[0]}–{without.avgScore[1]}</td></tr>
+              <tr><td>Ties</td><td>{result.ties}</td><td>{without.ties}</td></tr>
+              <tr><td>Onside kicks tried</td><td>{result.onsideTries[0] + result.onsideTries[1]}</td><td>—</td></tr>
+              <tr><td>Recovered</td><td>{result.onsideRecovered[0] + result.onsideRecovered[1]}</td><td>—</td></tr>
+              <tr><td>Won after recovering one</td><td>{result.onsideComebacks}</td><td>—</td></tr>
+            </tbody>
+          </table>
+          <button className="big" onClick={() => download(`gridstars-lab-onside-${result.teams.join('-vs-').replace(/\s+/g, '')}-${result.games}-seed${result.seed}.csv`, labCompareCsv(result, without))}>
+            Export comparison CSV
+          </button>
+        </section>
+      )}
 
       {result && (
         <>
           <section className="card">
-            <h2>{result.games} games · seed {result.seed}</h2>
+            <h2>{result.games} games · seed {result.seed}{without ? ' · onside on' : ''}</h2>
             <table className="lab-table">
               <thead><tr><th /><th>{result.teams[0]}</th><th>{result.teams[1]}</th></tr></thead>
               <tbody>
@@ -82,6 +121,7 @@ export function LabScreen({ onBack }: { onBack: () => void }) {
                 <tr><td>Wins</td><td>{result.wins[0]}</td><td>{result.wins[1]}</td></tr>
                 <tr><td>Average score</td><td>{result.avgScore[0]}</td><td>{result.avgScore[1]}</td></tr>
                 <tr><td>Cards played / game</td><td>{result.cardsPerGame[0]}</td><td>{result.cardsPerGame[1]}</td></tr>
+                {result.onsideKick && <tr><td>Onside kicks (recovered / tried)</td><td>{result.onsideRecovered[0]} / {result.onsideTries[0]}</td><td>{result.onsideRecovered[1]} / {result.onsideTries[1]}</td></tr>}
               </tbody>
             </table>
           </section>
@@ -111,7 +151,7 @@ export function LabScreen({ onBack }: { onBack: () => void }) {
               </tbody>
             </table>
           </section>
-          <button className="big" onClick={() => download(`gridstars-lab-${result.teams.join('-vs-').replace(/\s+/g, '')}-${result.games}-seed${result.seed}.csv`, labCsv(result, settings))}>
+          <button className="big" onClick={() => download(`gridstars-lab-${result.teams.join('-vs-').replace(/\s+/g, '')}-${result.games}-seed${result.seed}.csv`, labCsv(result, { ...settings, onsideKick: result.onsideKick }))}>
             Export CSV
           </button>
         </>

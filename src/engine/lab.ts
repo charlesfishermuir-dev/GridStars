@@ -37,6 +37,12 @@ export interface LabResult {
   /** cards played per game, per team */
   cardsPerGame: [number, number]
   avgPlaysPerGame: number
+  /** onside kicks per team: tried and recovered (all games); games won by a team that recovered one */
+  onsideTries: [number, number]
+  onsideRecovered: [number, number]
+  onsideComebacks: number
+  /** the settings this run used */
+  onsideKick: boolean
 }
 
 export function labSetup(o: LabOptions, game: number): GameSetup {
@@ -108,6 +114,9 @@ interface Acc {
   deadHands: number
   cards: [number, number]
   plays: number
+  onsideTries: [number, number]
+  onsideRecovered: [number, number]
+  onsideComebacks: number
 }
 
 const newAcc = (): Acc => ({
@@ -115,6 +124,7 @@ const newAcc = (): Acc => ({
   offenseMix: Object.fromEntries(OFF.map((c) => [c, 0])), defenseMix: Object.fromEntries(DEF.map((c) => [c, 0])),
   yards: Object.fromEntries(OFF.map((c) => [c, 0])), snaps: Object.fromEntries(OFF.map((c) => [c, 0])),
   coachSnaps: 0, deadHands: 0, cards: [0, 0], plays: 0,
+  onsideTries: [0, 0], onsideRecovered: [0, 0], onsideComebacks: 0,
 })
 
 function addGame(a: Acc, s: GameState): void {
@@ -128,6 +138,17 @@ function addGame(a: Acc, s: GameState): void {
     a.drives += 1
     a.drivePlays += d.plays
   }
+  const recovered = new Set<Side>()
+  for (const r of s.log) {
+    if (r.kind === 'kickoff' && r.result !== 'kickoff') {
+      a.onsideTries[r.offense] += 1
+      if (r.result === 'onsideGood') {
+        a.onsideRecovered[r.offense] += 1
+        recovered.add(r.offense)
+      }
+    }
+  }
+  if (s.winner !== null && recovered.has(s.winner)) a.onsideComebacks += 1
   for (const r of s.log) {
     if (r.kind !== 'play' || !r.offenseParts || !r.defenseParts) continue
     a.coachSnaps += 2
@@ -169,7 +190,30 @@ function finish(a: Acc, o: LabOptions): LabResult {
     deadHandPct: pct(a.deadHands, a.coachSnaps),
     cardsPerGame: [r1(a.cards[0] / n), r1(a.cards[1] / n)],
     avgPlaysPerGame: r1(a.plays / n),
+    onsideTries: a.onsideTries,
+    onsideRecovered: a.onsideRecovered,
+    onsideComebacks: a.onsideComebacks,
+    onsideKick: !!o.settings.onsideKick,
   }
+}
+
+/** Two runs with the same teams and seed, onside kicks on and off, side by side. */
+export function labCompareCsv(on: LabResult, off: LabResult): string {
+  return toCsv([
+    ['GridStars Lab: onside kicks on vs off'],
+    ['Games', on.games], ['Seed', on.seed], ['Team A', on.teams[0]], ['Team B', on.teams[1]],
+    [],
+    ['Stat', 'Onside on', 'Onside off'],
+    [`${on.teams[0]} win %`, on.winPct[0], off.winPct[0]],
+    [`${on.teams[1]} win %`, on.winPct[1], off.winPct[1]],
+    [`${on.teams[0]} average score`, on.avgScore[0], off.avgScore[0]],
+    [`${on.teams[1]} average score`, on.avgScore[1], off.avgScore[1]],
+    ['Ties', on.ties, off.ties],
+    ['Games to a shootout %', on.shootoutPct, off.shootoutPct],
+    ['Onside kicks tried', on.onsideTries[0] + on.onsideTries[1], 0],
+    ['Onside kicks recovered', on.onsideRecovered[0] + on.onsideRecovered[1], 0],
+    ['Games won after recovering an onside kick', on.onsideComebacks, 0],
+  ])
 }
 
 export function labCsv(r: LabResult, s: Settings): string {
@@ -177,13 +221,17 @@ export function labCsv(r: LabResult, s: Settings): string {
     ['GridStars Lab'],
     ['Games', r.games], ['Seed', r.seed], ['Team A', r.teams[0]], ['Team B', r.teams[1]],
     ['Matchup bonus', s.matchupBonus], ['Drives per team', s.drivesPerTeam], ['Momentum cap', s.momentumCap], ['Momentum per drive', s.momentumPerDrive],
+    ['Onside kicks', r.onsideKick ? 'On' : 'Off'], ['Card rule', s.handRule === 'refill' ? 'Refill and Earn' : 'Draw 1 per drive'],
     [],
     ['Stat', r.teams[0], r.teams[1]],
     ['Win %', r.winPct[0], r.winPct[1]],
     ['Wins', r.wins[0], r.wins[1]],
     ['Average score', r.avgScore[0], r.avgScore[1]],
     ['Cards played per game', r.cardsPerGame[0], r.cardsPerGame[1]],
+    ['Onside kicks tried', r.onsideTries[0], r.onsideTries[1]],
+    ['Onside kicks recovered', r.onsideRecovered[0], r.onsideRecovered[1]],
     [],
+    ['Games won after recovering an onside kick', r.onsideComebacks],
     ['Ties', r.ties], ['Games to a shootout %', r.shootoutPct], ['Plays per drive', r.avgPlaysPerDrive], ['Plays per game', r.avgPlaysPerGame],
     ['Dead hand % (of coach-snaps)', r.deadHandPct],
     [],

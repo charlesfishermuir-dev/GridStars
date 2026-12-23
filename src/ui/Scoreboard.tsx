@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Screen } from '../App'
 import { applyAction, ballSpotLabel, downLabel, fieldGoalInfo, puntLanding } from '../engine/game'
+import { ONSIDE } from '../rules/rookie-v0.3.1'
 import { autoAction, decideFourthDown, decisionRng, rollDie } from '../engine/ai'
 import { canRedraw as redrawAllowed, handCards, personSide, usesHands } from '../engine/hands'
 import { activeMs } from '../engine/playtest'
@@ -39,7 +40,7 @@ export function Scoreboard({ game, state, sound, onSound, onPlay, onKick, onSim,
   const paused = game.timer.pausedAt !== null
   const off = state.possession
   const last = state.log.at(-1)
-  const fourth = state.phase === 'regular' && state.down === 4
+  const fourth = state.phase === 'regular' && state.down === 4 && !state.onside
   const fg = fieldGoalInfo(st, state.ballOn)
   const punt = puntLanding(st, state.ballOn)
   const drive = state.drives.at(-1)
@@ -48,6 +49,11 @@ export function Scoreboard({ game, state, sound, onSound, onPlay, onKick, onSim,
   // The computer's 4th-down choice (made from the game so far; same game + same moment = same choice).
   const compFourth = fourth && comp[off] && !bothComputer ? decideFourthDown(setup, state) : null
   const compFgDie = compFourth === 'fieldGoal' ? rollDie(decisionRng(setup, state, off, 7)) : null
+  // After a touchdown by a team still behind: its onside choice. The computer's is made from the game so far.
+  const onsideTeam = state.onside?.team ?? null
+  const compOnside = onsideTeam !== null && comp[onsideTeam] && !bothComputer ? autoAction(setup, state) : null
+  const [onsideOpen, setOnsideOpen] = useState(false)
+  const [onsideDie, setOnsideDie] = useState<number | null>(null)
 
   const simToEnd = () => {
     const actions: Action[] = []
@@ -105,7 +111,12 @@ export function Scoreboard({ game, state, sound, onSound, onPlay, onKick, onSim,
         <div className="scores">
           {teamBox(0)}
           <div className="tv-mid">
-            {state.phase === 'over' ? <b>FINAL</b> : state.phase === 'shootout' ? <b>SHOOT<br />OUT</b> : drive ? (
+            {state.phase === 'over' ? <b>FINAL</b> : state.phase === 'shootout' ? <b>SHOOT<br />OUT</b> : state.onside ? <b>KICK<br />OFF</b> : drive?.extra ? (
+              <>
+                <small>DRIVE</small>
+                <b>EXTRA</b>
+              </>
+            ) : drive ? (
               <>
                 <small>DRIVE</small>
                 <b>{drive.number}<span>/{st.drivesPerTeam}</span></b>
@@ -116,9 +127,15 @@ export function Scoreboard({ game, state, sound, onSound, onPlay, onKick, onSim,
         </div>
         {state.phase !== 'shootout' && (
           <div className="situation">
-            <div className="down">{downLabel(state)}</div>
-            <div className="spot">Ball on {ballSpotLabel(setup, state)}</div>
-            {drive && <div className="tv-play">PLAY {drive.plays + 1}</div>}
+            {state.onside ? (
+              <div className="down">Kickoff after the touchdown</div>
+            ) : (
+              <>
+                <div className="down">{downLabel(state)}</div>
+                <div className="spot">Ball on {ballSpotLabel(setup, state)}</div>
+                {drive && <div className="tv-play">PLAY {drive.plays + 1}</div>}
+              </>
+            )}
             <button className="mute" onClick={onSound} aria-label={sound ? 'Sound on: tap to mute' : 'Sound off: tap to turn on'}><SpeakerIcon on={sound} /></button>
           </div>
         )}
@@ -137,7 +154,7 @@ export function Scoreboard({ game, state, sound, onSound, onPlay, onKick, onSim,
         </section>
       )}
 
-      <FieldBar setup={setup} state={state} />
+      {!state.onside && <FieldBar setup={setup} state={state} />}
 
       {usesHands(setup) && <HandPanel game={game} state={state} onRedraw={onRedraw} />}
 
@@ -157,6 +174,46 @@ export function Scoreboard({ game, state, sound, onSound, onPlay, onKick, onSim,
           <h2>Computer vs computer</h2>
           <button className="huge primary" onClick={() => onKick(autoAction(setup, state))}>Next play</button>
           <button className="big" onClick={simToEnd}>Sim to the end</button>
+        </section>
+      ) : state.onside && compOnside?.type === 'kickoff' ? (
+        <section className="card fourth compcard">
+          <h2>Touchdown! {setup.teams[onsideTeam!].short} still trail…</h2>
+          {compOnside.onside ? (
+            <>
+              <p className="big-text">Onside kick! Need a {ONSIDE.need}!</p>
+              <button className="big primary" onClick={() => onKick(compOnside)}>Roll for the kicker</button>
+            </>
+          ) : (
+            <>
+              <p className="big-text">They kick it deep (you get it at your {st.startSpot})</p>
+              <button className="big primary" onClick={() => onKick(compOnside)}>OK</button>
+            </>
+          )}
+        </section>
+      ) : state.onside && !onsideOpen ? (
+        <section className="card fourth">
+          <h2>Onside kick?</h2>
+          <p>{setup.teams[onsideTeam!].name} scored but still trail. Try an onside kick? Each team gets one try per game.</p>
+          <p className="muted">Roll a {ONSIDE.need}: you keep the ball at the 50 with an extra drive. Miss: {setup.teams[1 - onsideTeam! as Side].short} get it at your {100 - ONSIDE.missSpot}.</p>
+          <button className="big primary" onClick={() => setOnsideOpen(true)}>Try the onside kick</button>
+          <button className="big" onClick={() => onKick({ type: 'kickoff', onside: false })}>
+            Kick it deep (their {st.startSpot})
+          </button>
+        </section>
+      ) : state.onside && onsideOpen ? (
+        <section className="card">
+          <h2>Onside kick</h2>
+          <p className="big-text">Need a {ONSIDE.need}!</p>
+          <DiePad label={`${setup.teams[onsideTeam!].short} kicker's die`} value={onsideDie} onPick={setOnsideDie} />
+          {setup.appRollsAll && <button className="ghost" onClick={() => setOnsideDie(1 + Math.floor(Math.random() * 6))}>Roll it for me</button>}
+          <div className="row">
+            <button className="big" onClick={() => { setOnsideOpen(false); setOnsideDie(null) }}>Cancel</button>
+            <button className="big primary" disabled={onsideDie === null} onClick={() => {
+              onKick({ type: 'kickoff', onside: true, die: onsideDie! })
+              setOnsideOpen(false)
+              setOnsideDie(null)
+            }}>Kick it!</button>
+          </div>
         </section>
       ) : compFourth ? (
         <section className="card fourth compcard">

@@ -29,15 +29,18 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onLab }: {
     const changed: Partial<Settings> = {}
     for (const k of KNOBS) if (next[k.key] !== defaults[k.key]) (changed as Record<string, unknown>)[k.key] = next[k.key]
     if (next.handRule !== defaults.handRule) changed.handRule = next.handRule
+    if (next.onsideKick !== defaults.onsideKick) changed.onsideKick = next.onsideKick
     saveSettings(Object.keys(changed).length ? changed : null)
   }
 
-  const setHandRule = (rule: 'refill' | 'classic') => {
-    const next = { ...settings, handRule: rule }
+  /** On/off rules (not numbers): saved only when different from the rules file. */
+  const setRule = (patch: Partial<Settings>) => {
+    const next = { ...settings, ...patch }
     setSettings(next)
     const saved: Partial<Settings> = {}
     for (const k of KNOBS) if (next[k.key] !== defaults[k.key]) (saved as Record<string, unknown>)[k.key] = next[k.key]
-    if (rule !== defaults.handRule) saved.handRule = rule
+    if (next.handRule !== defaults.handRule) saved.handRule = next.handRule
+    if (next.onsideKick !== defaults.onsideKick) saved.onsideKick = next.onsideKick
     saveSettings(Object.keys(saved).length ? saved : null)
   }
 
@@ -67,7 +70,7 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onLab }: {
               </div>
             ))}
             <label className="check">
-              <input type="checkbox" checked={settings.handRule === 'refill'} onChange={(e) => setHandRule(e.target.checked ? 'refill' : 'classic')} />
+              <input type="checkbox" checked={settings.handRule === 'refill'} onChange={(e) => setRule({ handRule: e.target.checked ? 'refill' : 'classic' })} />
               Refill and Earn cards{settings.handRule !== defaults.handRule ? ' ✱' : ''}
             </label>
             <p className="muted">
@@ -75,6 +78,11 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onLab }: {
                 ? 'Each new drive, both coaches draw up to 4 cards. The offense draws 1 after a first down or touchdown; the defense draws 1 after a sack, turnover or 4th-down stop.'
                 : 'Old rule: each new drive, both coaches draw 1 card.'}
             </p>
+            <label className="check">
+              <input type="checkbox" checked={!!settings.onsideKick} onChange={(e) => setRule({ onsideKick: e.target.checked })} />
+              Onside kicks{settings.onsideKick !== defaults.onsideKick ? ' ✱' : ''}
+            </label>
+            <p className="muted">After a touchdown, a team that's still behind may try one onside kick per game: roll a 6 to keep the ball at the 50 with an extra drive.</p>
             <button className="ghost" onClick={() => { setSettings({ ...defaults }); saveSettings(null) }}>Reset to rules file</button>
           </section>
 

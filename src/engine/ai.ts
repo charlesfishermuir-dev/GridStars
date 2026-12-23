@@ -441,9 +441,27 @@ export const decisionRng = (setup: GameSetup, state: GameState, side: Side, salt
   makeRng(mixSeed(setup.computer?.[side]?.seed ?? 1, state.log.length, side, salt))
 
 /** Both coaches are computers: make the next action (4th-down choice, or a full play with dice). */
+/**
+ * The computer's onside choice after its touchdown (still behind). It tries only when it's late: it has no regular
+ * drive left, or one left and needs more than a touchdown. Otherwise it kicks deep (a miss gives the ball away at its 45).
+ */
+export function decideOnside(setup: GameSetup, state: GameState): boolean {
+  const me = state.onside?.team ?? state.possession
+  const st = setup.settings
+  const left = st.drivesPerTeam - state.drivesStarted[me]
+  const behind = state.score[other(me)] - state.score[me]
+  return left <= 0 || (left <= 1 && behind > st.touchdownPoints)
+}
+
 export function autoAction(setup: GameSetup, state: GameState): Action {
   const off = state.possession
   const def = other(off)
+  if (state.onside) {
+    const me = state.onside.team
+    return decideOnside(setup, state)
+      ? { type: 'kickoff', onside: true, die: rollDie(decisionRng(setup, state, me, 11)) }
+      : { type: 'kickoff', onside: false }
+  }
   if (state.phase === 'regular' && state.down === 4) {
     const choice = decideFourthDown(setup, state)
     if (choice === 'punt') return { type: 'punt' }

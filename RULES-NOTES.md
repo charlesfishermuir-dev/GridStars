@@ -360,3 +360,29 @@ Where the rules left a gap, the app picks the reading that is simplest for kids.
      - **Setting:** Settings → Rules for new games → "Refill and Earn cards". Turn it off for the old rule: each new drive, both coaches draw 1, and nothing is earned.
      - **Saved games:** a game saved before this rule keeps the old draw-1 rule and its 13-card decks, because each game stores its own settings and teams. It replays exactly as before.
      - **Dead hands:** still counted the same way: cards in hand, but none fit the call.
+
+136. **Onside kick (Rookie, on by default since Dec 23 2026).**
+     - **When:** right after a touchdown, if the scoring team is still behind, it chooses: try an onside kick or kick it deep. Each team may try one onside kick per game.
+       - Kicking it deep doesn't use up the try.
+       - There are no onside kicks in a shootout. Field goals and safeties don't give the choice.
+     - **The roll:** one die, shown with "Need a 6!".
+       - **6:** the kicking team gets the ball at the 50 (1st & 10) with an extra drive. The extra drive doesn't count against its drives: the drive pips don't change, and the scoreboard shows "DRIVE EXTRA".
+       - **1–5:** the other team starts its normal drive at the kicking team's 45. That drive counts as usual.
+       - **Kick it deep:** the usual kickoff, so the other team starts at its 25.
+       - A new drive starts either way, so both coaches gain their per-drive Momentum and draw cards the usual way (Refill and Earn: up to 4).
+     - **Early end changed:**
+       - The game doesn't end while a team that just scored can still try an onside kick, even when the other team is ahead and about to start the game's final drive.
+       - A touchdown on the game's very last drive while still behind also gives that one chance.
+       - If the onside kick misses, or the team kicks deep, the normal end rules apply again.
+     - **The computer's choice:** it tries only when it's late: it has no regular drive left, or one left and is behind by more than a touchdown. Otherwise it kicks deep, because a miss gives the ball away at its own 45.
+     - **Where it shows:**
+       - The scoreboard shows the "Onside kick?" choice (or, vs the computer, what it decided).
+       - The result screen shows the die with "Need a 6!". A recovery gets the ONSIDE KICK! banner.
+       - Play by play: "ONSIDE KICK… RECOVERED by the Night Owls!", "ONSIDE KICK… Thunder Hawks recover at the Owls 45", or "Owls kick it deep".
+       - The play-by-play CSV has a row with Off call "ONSIDE KICK" (or "KICKOFF"). The die is in Off die, "need 6" in Def total, and Result is "onside recovered" or "onside missed".
+       - Stats and Season numbers don't count kickoffs as plays.
+     - **Lab:** an "Onside kicks" choice (On / Off / Compare). Compare runs the same games with the same seed both ways and shows win %, scores and onside tries, recoveries and wins after a recovery side by side, with its own CSV.
+       - 1,000 games each, seed 1: onside kicks move win rates by less than 1 point (Hawks–Cyclones 50.5 vs 50.6, Hawks–Owls 59.8 vs 59.2).
+       - About 1 in 5 tries is recovered, and 3–9 games per 1,000 are won after a recovery.
+     - **Setting:** Settings → Rules for new games → "Onside kicks".
+     - **Saved games:** a game saved before this rule has no onsideKick setting, so it never offers the choice and replays exactly as before.
